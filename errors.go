@@ -424,6 +424,40 @@ func checkIsErrorFn2Layer(check func(error) (bool, bool), e error) (is, known bo
 	}
 }
 
+// IsErrorFn3 recursively checks whether the check function gives a
+// certain yes, (true, true), for any of the given errors or the errors
+// they wrap, testing each error before descending into the layer it
+// wraps. A certain no, (false, true), for an error ends the walk down
+// its own chain, and an error without a known answer is descended into.
+// As opposed to IsErrorFn2, a certain no from one error does not hide a
+// certain yes from another.
+func IsErrorFn3(check func(error) (bool, bool), errs ...error) bool {
+	if check == nil {
+		return false
+	}
+
+	for _, e := range errs {
+		if e != nil && checkIsErrorFn3(check, e) {
+			return true
+		}
+	}
+	return false
+}
+
+// checkIsErrorFn3 tests e, descending into the layer it wraps
+// when the check gives no known answer.
+func checkIsErrorFn3(check func(error) (bool, bool), e error) bool {
+	if is, known := check(e); known {
+		return is
+	}
+
+	errs, one := doUnwrap(e)
+	if one != nil {
+		return checkIsErrorFn3(check, one)
+	}
+	return IsErrorFn3(check, errs...)
+}
+
 // NewCheckErrorIsIn builds the [IsErrorFn] predicate for IsError: the
 // returned closure reports whether a chain node matches any of the
 // targets, by identity or the node's own Is(error) bool method. The

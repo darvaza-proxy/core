@@ -30,8 +30,8 @@ func newBenchmarkJoined(width, depth int) error {
 // walk visits every error.
 func benchmarkNeverMatch(error) bool { return false }
 
-// benchmarkNeverKnown is an IsErrorFn2 check without a known answer for
-// any error, so the walk visits every error.
+// benchmarkNeverKnown is an IsErrorFn2 and IsErrorFn3 check without a
+// known answer for any error, so the walk visits every error.
 func benchmarkNeverKnown(error) (is, known bool) { return false, false }
 
 // BenchmarkIsErrorFnChain walks a chain of Unwrap() error layers.
@@ -67,5 +67,23 @@ func BenchmarkIsErrorFn2Joined(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		core.IsErrorFn2(benchmarkNeverKnown, err)
+	}
+}
+
+// BenchmarkIsErrorFn3Chain walks a chain of Unwrap() error layers.
+func BenchmarkIsErrorFn3Chain(b *testing.B) {
+	err := newBenchmarkChain(8)
+	b.ReportAllocs()
+	for b.Loop() {
+		core.IsErrorFn3(benchmarkNeverKnown, err)
+	}
+}
+
+// BenchmarkIsErrorFn3Joined walks a joined error of chains.
+func BenchmarkIsErrorFn3Joined(b *testing.B) {
+	err := newBenchmarkJoined(4, 2)
+	b.ReportAllocs()
+	for b.Loop() {
+		core.IsErrorFn3(benchmarkNeverKnown, err)
 	}
 }

@@ -500,6 +500,9 @@ Special error types for network-style temporary and timeout conditions:
   method.
 * `IsErrorFn(check, errs...)` / `IsErrorFn2(check, errs...)` - recursive
   error testing with custom checker functions.
+* `IsErrorFn3(check, errs...)` - recursive error testing for a certain yes
+  from a checker returning (is, known): a certain no for an error ends the
+  walk down its own chain, while the errors beside it are still checked.
 * `NewCheckErrorIsIn(targets)` / `NewCheckErrorIsIn2(targets)` - build the
   per-node check functions behind `IsError`, for composing the same
   identity-or-`Is` matching with `IsErrorFn` / `IsErrorFn2`.
