@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"sync"
 	"syscall"
 	"testing"
 
@@ -65,8 +66,10 @@ func TestIsErrorFn(t *testing.T) {
 	differentErr := errors.New("different error")
 	wrappedErr := fmt.Errorf("wrapped: %w", testErr)
 
+	// isTestErr matches testErr by identity, leaving the unwrapping to
+	// IsErrorFn.
 	isTestErr := func(err error) bool {
-		return errors.Is(err, testErr)
+		return err == testErr
 	}
 
 	testCases := []isErrorFnTestCase{
@@ -76,6 +79,10 @@ func TestIsErrorFn(t *testing.T) {
 		newIsErrorFnTestCase("no errors", isTestErr, false),
 		newIsErrorFnTestCase("wrapped error", isTestErr, true, wrappedErr),
 		newIsErrorFnTestCase("nil error in slice", isTestErr, true, nil, testErr),
+		newIsErrorFnTestCase("joined error", isTestErr, true,
+			errors.Join(differentErr, testErr)),
+		newIsErrorFnTestCase("non-matching joined error", isTestErr, false,
+			errors.Join(differentErr)),
 	}
 
 	core.RunTestCases(t, testCases)
@@ -115,12 +122,29 @@ func TestIsErrorFn2(t *testing.T) {
 	testErr := errors.New("test error")
 	differentErr := errors.New("different error")
 	wrappedErr := fmt.Errorf("wrapped: %w", testErr)
+	wrapsNilErr := &core.CompoundError{Errs: []error{nil}}
 
+	// isTestErr answers by identity: a certain yes for testErr, a certain
+	// no for differentErr, and no known answer for any other error,
+	// leaving the unwrapping to IsErrorFn2.
 	isTestErr := func(err error) (bool, bool) {
-		if err == nil {
+		switch err {
+		case testErr:
+			return true, true
+		case differentErr:
+			return false, true
+		default:
 			return false, false
 		}
-		return errors.Is(err, testErr), true
+	}
+
+	// isTestErrOrUnknown gives a certain yes for testErr and no known
+	// answer for any other error, leaving the unwrapping to IsErrorFn2.
+	isTestErrOrUnknown := func(err error) (bool, bool) {
+		if err == testErr {
+			return true, true
+		}
+		return false, false
 	}
 
 	testCases := []isErrorFn2TestCase{
@@ -131,6 +155,14 @@ func TestIsErrorFn2(t *testing.T) {
 		newIsErrorFn2TestCase("wrapped error", isTestErr, true, true, wrappedErr),
 		newIsErrorFn2TestCase("unknown error type",
 			func(_ error) (bool, bool) { return false, false }, false, false, testErr),
+		newIsErrorFn2TestCase("joined error, unknown for others", isTestErrOrUnknown, true, true,
+			errors.Join(differentErr, testErr)),
+		newIsErrorFn2TestCase("non-matching joined error, unknown for others", isTestErrOrUnknown,
+			false, false, errors.Join(differentErr)),
+		newIsErrorFn2TestCase("past an empty layer, unknown for others", isTestErrOrUnknown,
+			true, true, &singleUnwrapError{}, wrappedErr),
+		newIsErrorFn2TestCase("past a layer of nil errors, unknown for others", isTestErrOrUnknown,
+			true, true, wrapsNilErr, wrappedErr),
 	}
 
 	core.RunTestCases(t, testCases)
@@ -1034,7 +1066,7 @@ func TestWrappedError(t *testing.T) {
 
 // unwrapBranchesTestCase covers the three Unwrap type-switch arms plus
 // the default branch, asserting that the returned slice contains the
-// expected inner error(s).
+// expected inner error(s) and has no room past them.
 type unwrapBranchesTestCase struct {
 	err       error
 	name      string
@@ -1051,6 +1083,13 @@ func (tc unwrapBranchesTestCase) Name() string { return tc.name }
 func (tc unwrapBranchesTestCase) Test(t *testing.T) {
 	got := core.Unwrap(tc.err)
 	core.AssertSliceEqual(t, tc.wantInner, got, "Unwrap")
+	core.AssertEqual(t, len(got), cap(got), "capacity")
+}
+
+// makeErrorsWithRoom returns errs in a slice with room past them, as one
+// grown by append has.
+func makeErrorsWithRoom(errs ...error) []error {
+	return append(make([]error, 0, len(errs)+1), errs...)
 }
 
 func unwrapBranchesTestCases() []unwrapBranchesTestCase {
@@ -1058,10 +1097,18 @@ func unwrapBranchesTestCases() []unwrapBranchesTestCase {
 	return core.S(
 		newUnwrapBranchesTestCase("Unwrap []error branch",
 			&core.CompoundError{Errs: []error{inner}}, []error{inner}),
+		newUnwrapBranchesTestCase("Unwrap []error branch with nil",
+			&core.CompoundError{Errs: []error{nil, inner}}, []error{inner}),
+		newUnwrapBranchesTestCase("Unwrap []error branch with room",
+			&core.CompoundError{Errs: makeErrorsWithRoom(inner)}, []error{inner}),
+		newUnwrapBranchesTestCase("Unwrap []error branch, empty",
+			&core.CompoundError{Errs: []error{}}, nil),
 		newUnwrapBranchesTestCase("Errors() branch",
 			&errorsOnlyError{errs: []error{inner}}, []error{inner}),
 		newUnwrapBranchesTestCase("Unwrap error branch",
 			&singleUnwrapError{inner: inner}, []error{inner}),
+		newUnwrapBranchesTestCase("Unwrap error branch with nil",
+			&singleUnwrapError{}, nil),
 		newUnwrapBranchesTestCase("default branch",
 			errors.New("plain"), nil),
 	)
@@ -1070,6 +1117,37 @@ func unwrapBranchesTestCases() []unwrapBranchesTestCase {
 // Test Unwrap(err) hits all three type-switch branches and the default.
 func TestUnwrapBranches(t *testing.T) {
 	core.RunTestCases(t, unwrapBranchesTestCases())
+}
+
+// TestUnwrapLeavesSlice checks that Unwrap leaves the slice of the error
+// it unwraps as it was, nil entries included.
+func TestUnwrapLeavesSlice(t *testing.T) {
+	err1 := errors.New("error 1")
+	err2 := errors.New("error 2")
+	ce := &core.CompoundError{Errs: []error{err1, nil, err2}}
+
+	core.Unwrap(ce)
+	core.AssertSliceEqual(t, []error{err1, nil, err2}, ce.Errs, "Errs")
+}
+
+// TestUnwrapConcurrent unwraps one joined error from two goroutines, so
+// the race detector sees any write Unwrap makes into it, and checks what
+// each got.
+func TestUnwrapConcurrent(t *testing.T) {
+	err1 := errors.New("error 1")
+	err2 := errors.New("error 2")
+	err := errors.Join(err1, err2)
+
+	var got [2][]error
+	var wg sync.WaitGroup
+	for i := range got {
+		wg.Go(func() { got[i] = core.Unwrap(err) })
+	}
+	wg.Wait()
+
+	for i := range got {
+		core.AssertSliceEqual(t, []error{err1, err2}, got[i], "goroutine %d", i)
+	}
 }
 
 // Test ErrInvalid is an alias of the standard sentinel, so errors.Is
