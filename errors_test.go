@@ -1,7 +1,5 @@
 package core_test
 
-// cspell:words tinygo
-
 import (
 	"context"
 	"crypto/ed25519"
@@ -14,6 +12,7 @@ import (
 	"io/fs"
 	"math/big"
 	"net"
+	"net/url"
 	"os"
 	"runtime"
 	"sync"
@@ -488,6 +487,23 @@ func newSyscallOpError(op string, errno syscall.Errno) error {
 // operation.
 func newPathError(op string, err error) error {
 	return &fs.PathError{Op: op, Path: "file", Err: err}
+}
+
+// newURLError wraps err as the net/http client wraps a failed request.
+func newURLError(op string, err error) error {
+	return &url.Error{Op: op, URL: "http://example.com", Err: err}
+}
+
+// newDNSError wraps err as the net package wraps a context error that is
+// not a net.Error itself, leaving IsTimeout and IsTemporary unset.
+func newDNSError(err error) error {
+	return &net.DNSError{UnwrapErr: err, Err: err.Error(), Name: "example.com"}
+}
+
+// newDNSNotFoundError returns what the net package gives for a name that
+// does not exist.
+func newDNSNotFoundError() error {
+	return &net.DNSError{Err: "no such host", Name: "example.com", IsNotFound: true}
 }
 
 // isErrorTestCase is a test case for the IsError function.
@@ -1029,8 +1045,16 @@ func checkIsTemporaryTestCases() []checkIsTemporaryTestCase {
 			&isTemporaryOnlyError{}, true, true),
 		newCheckIsTemporaryTestCase("timeout without Temporary or IsTemporary",
 			newPathError("read", os.ErrDeadlineExceeded), true, true),
+		newCheckIsTemporaryTestCase("not a timeout, without Temporary or IsTemporary",
+			newPathError("open", syscall.ENOENT), false, false),
 		newCheckIsTemporaryTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), false, true),
+		newCheckIsTemporaryTestCase("OpError with Temporary false",
+			newOpError("read", net.ErrClosed), false, false),
+		newCheckIsTemporaryTestCase("DNSError with Temporary false",
+			newDNSError(context.Canceled), false, false),
+		newCheckIsTemporaryTestCase("connection reset from accept in OpError",
+			newOpError("accept", connectionReset), true, true),
 	)
 }
 
@@ -1133,6 +1157,14 @@ func checkIsTimeoutTestCases() []checkIsTimeoutTestCase {
 		newCheckIsTimeoutTestCase("regular error", regularErr, false, false),
 		newCheckIsTimeoutTestCase("IsTimeout-only interface",
 			&isTimeoutOnlyError{}, true, true),
+		newCheckIsTimeoutTestCase("timeout in PathError",
+			newPathError("read", os.ErrDeadlineExceeded), true, true),
+		newCheckIsTimeoutTestCase("not a timeout in PathError",
+			newPathError("open", syscall.ENOENT), false, false),
+		newCheckIsTimeoutTestCase("not a timeout in SyscallError",
+			os.NewSyscallError("wait", syscall.ECHILD), false, false),
+		newCheckIsTimeoutTestCase("not a timeout in DNSError",
+			newDNSError(context.Canceled), false, false),
 	)
 }
 
@@ -1356,6 +1388,12 @@ func stdErrorAnswersTestCases() []stdErrorAnswersTestCase {
 		newTemporaryTimeoutCase("context.DeadlineExceeded", context.DeadlineExceeded),
 		newTemporaryTimeoutCase("ETIMEDOUT in SyscallError in OpError",
 			newSyscallOpError("read", syscall.ETIMEDOUT)),
+		newTemporaryTimeoutCase("wrapped context.DeadlineExceeded in PathError",
+			newPathError("read", fmt.Errorf("wrapped: %w", context.DeadlineExceeded))),
+		newTemporaryTimeoutCase("wrapped context.DeadlineExceeded in DNSError",
+			newDNSError(fmt.Errorf("wrapped: %w", context.DeadlineExceeded))),
+		newTemporaryTimeoutCase("wrapped context.DeadlineExceeded in DNSError in OpError",
+			newOpError("dial", newDNSError(fmt.Errorf("wrapped: %w", context.DeadlineExceeded)))),
 
 		newTemporaryNotTimeoutCase("EINTR", syscall.EINTR),
 		newTemporaryNotTimeoutCase("EINTR in SyscallError in OpError",
@@ -1363,14 +1401,32 @@ func stdErrorAnswersTestCases() []stdErrorAnswersTestCase {
 		newTemporaryNotTimeoutCase("EMFILE", syscall.EMFILE),
 		newTemporaryNotTimeoutCase("EMFILE in SyscallError in OpError",
 			newSyscallOpError("accept", syscall.EMFILE)),
+		newTemporaryNotTimeoutCase("connection reset from accept in SyscallError in OpError",
+			newSyscallOpError("accept", connectionReset)),
+		newTemporaryNotTimeoutCase("connection aborted from accept in SyscallError in OpError",
+			newSyscallOpError("accept", connectionAborted)),
+		newTemporaryNotTimeoutCase("EMFILE in SyscallError",
+			os.NewSyscallError("pipe2", syscall.EMFILE)),
+		newTemporaryNotTimeoutCase("EMFILE in PathError",
+			newPathError("open", syscall.EMFILE)),
+		newTemporaryNotTimeoutCase("wrapped EMFILE in url.Error",
+			newURLError("Get", fmt.Errorf("wrapped: %w", syscall.EMFILE))),
+		newTemporaryNotTimeoutCase("wrapped EMFILE in OpError",
+			newOpError("dial", fmt.Errorf("wrapped: %w", syscall.EMFILE))),
 
 		newNotTemporaryNotTimeoutCase("context.Canceled", context.Canceled),
+		newNotTemporaryNotTimeoutCase("context.Canceled in DNSError",
+			newDNSError(context.Canceled)),
+		newNotTemporaryNotTimeoutCase("host not found in DNSError",
+			newDNSNotFoundError()),
 		newNotTemporaryNotTimeoutCase("io.EOF", io.EOF),
 		newNotTemporaryNotTimeoutCase("net.ErrClosed", net.ErrClosed),
 		newNotTemporaryNotTimeoutCase("net.ErrClosed in OpError",
 			newOpError("read", net.ErrClosed)),
 		newNotTemporaryNotTimeoutCase("ECONNRESET in SyscallError in OpError",
 			newSyscallOpError("read", syscall.ECONNRESET)),
+		newNotTemporaryNotTimeoutCase("EINVAL from accept in SyscallError in OpError",
+			newSyscallOpError("accept", syscall.EINVAL)),
 		newNotTemporaryNotTimeoutCase("ENOENT in PathError",
 			newPathError("open", syscall.ENOENT)),
 		newNotTemporaryNotTimeoutCase("ECHILD in SyscallError",

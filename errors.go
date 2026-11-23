@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/url"
+	"os"
 	"slices"
 )
 
@@ -534,29 +536,73 @@ func errorEq(a, b error) (eq bool) {
 	return a == b
 }
 
+// isStandardWrapper reports whether err is one of the standard library's
+// wrappers whose false, from Timeout or Temporary, may not hold for the
+// error they wrap. *net.DNSError answers from flags that are not always
+// set. The others ask the wrapped error, and their false may mean only
+// that it has no such method.
+func isStandardWrapper(err error) bool {
+	switch err.(type) {
+	case *fs.PathError, *os.SyscallError, *url.Error, *net.OpError, *net.DNSError:
+		return true
+	default:
+		return false
+	}
+}
+
+// isTemporaryAccept reports whether err is a *net.OpError for an accept
+// whose failure leaves the listener working, so accepting again can
+// succeed. The net package gives the system call's code in an
+// *os.SyscallError; a bare one is read as well.
+func isTemporaryAccept(err error) bool {
+	e, ok := err.(*net.OpError)
+	if !ok || e.Op != "accept" {
+		return false
+	}
+
+	cause := e.Err
+	if se, ok := cause.(*os.SyscallError); ok {
+		cause = se.Err
+	}
+	return isTemporaryAcceptCode(cause)
+}
+
 // CheckIsTemporary tests an error for temporary conditions without unwrapping.
 // It checks if the error implements Temporary() bool or IsTemporary() bool
 // interfaces directly, without traversing wrapped error chains.
 //
 // The function examines the error in the following priority order:
+//   - A *net.OpError for an accept, by the system call's code inside it:
+//     temporary when the listener still works, so accepting again can
+//     succeed
+//   - A syscall.Errno for a shortage of memory, buffers or sockets:
+//     temporary, as the shortage can clear
 //   - Temporary() bool interface (legacy net.Error style)
 //   - IsTemporary() bool interface (modern style)
 //   - Falls back to CheckIsTimeout for timeout-based temporary errors
 //
 // Returns:
 //   - is: true if the error indicates a temporary condition
-//   - known: true if the error type implements a recognised interface
+//   - known: true if the error gives an answer, false to leave it to the
+//     errors it wraps
 //
 // For nil errors, returns (false, true) indicating definitively not temporary.
-// For errors with no recognised interface, returns result from CheckIsTimeout.
+// A false from *url.Error, *net.OpError or *net.DNSError, which may not
+// hold for the error they wrap, gives (false, false).
+// For errors with neither method, returns result from CheckIsTimeout.
 func CheckIsTemporary(err error) (is, known bool) {
+	if isTemporaryAccept(err) || isShortageCode(err) {
+		return true, true
+	}
+
 	switch e := err.(type) {
 	case nil:
 		return false, true
 	case interface {
 		Temporary() bool
 	}:
-		return e.Temporary(), true
+		is := e.Temporary()
+		return is, is || !isStandardWrapper(err)
 	case interface {
 		IsTemporary() bool
 	}:
@@ -578,10 +624,10 @@ func CheckIsTemporary(err error) (is, known bool) {
 //   - Detecting timeout errors (which are also considered temporary)
 //
 // Returns true when the walk finds an error CheckIsTemporary counts as
-// temporary. An error that reports itself not temporary ends the walk
-// down its own chain, before the errors it wraps, while the errors beside
-// it, as in a joined error, are still checked. Returns false for nil
-// errors or chains with no temporary indicators.
+// temporary. A known false from CheckIsTemporary for an error ends the
+// walk down its own chain, before the errors it wraps, while the errors
+// beside it, as in a joined error, are still checked. Returns false for
+// nil errors or chains with no temporary indicators.
 //
 // Use this function when you need to determine if an operation should be
 // retried based on the error's temporary nature.
@@ -599,10 +645,14 @@ func IsTemporary(err error) bool {
 //
 // Returns:
 //   - is: true if the error indicates a timeout condition
-//   - known: true if the error type implements a recognised timeout interface
+//   - known: true if the error gives an answer, false to leave it to the
+//     errors it wraps
 //
 // For nil errors, returns (false, true) indicating definitively not a timeout.
-// For errors with no recognised timeout interface, returns (false, false).
+// A false from *fs.PathError, *os.SyscallError, *url.Error, *net.OpError or
+// *net.DNSError, which may not hold for the error they wrap, gives
+// (false, false).
+// For errors with neither method, returns (false, false).
 //
 // Note that timeout errors are typically also considered temporary conditions,
 // but this function specifically tests for timeout semantics only.
@@ -613,7 +663,8 @@ func CheckIsTimeout(err error) (is, known bool) {
 	case interface {
 		Timeout() bool
 	}:
-		return e.Timeout(), true
+		is := e.Timeout()
+		return is, is || !isStandardWrapper(err)
 	case interface {
 		IsTimeout() bool
 	}:
@@ -634,10 +685,10 @@ func CheckIsTimeout(err error) (is, known bool) {
 //   - Detecting modern IsTimeout() bool implementations
 //
 // Returns true when the walk finds an error that reports itself a
-// timeout. An error that reports itself not a timeout ends the walk down
-// its own chain, before the errors it wraps, while the errors beside it,
-// as in a joined error, are still checked. Returns false for nil errors
-// or chains with no timeout indicators.
+// timeout. A known false from CheckIsTimeout for an error ends the walk
+// down its own chain, before the errors it wraps, while the errors beside
+// it, as in a joined error, are still checked. Returns false for nil
+// errors or chains with no timeout indicators.
 //
 // Use this function when you need to distinguish timeout errors from
 // other types of temporary errors for specialised retry logic or
