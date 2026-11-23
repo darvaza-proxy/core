@@ -32,7 +32,8 @@ func (tc zeroTestCase[T]) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, result, "Zero[%T]", tc.expected)
 }
 
-// Generic test case for reference types that should return nil
+// zeroRefTestCase is a test case for the Zero function with reference
+// types, where it returns nil.
 type zeroRefTestCase[T any] struct {
 	factory func() *T
 	name    string
@@ -215,7 +216,8 @@ func TestIsZero(t *testing.T) {
 	core.RunTestCases(t, zeroTests)
 }
 
-// Test IsZero with interfaces containing values
+// TestIsZeroInterface tests the IsZero function with interfaces
+// containing values.
 func TestIsZeroInterface(t *testing.T) {
 	var nilIntPtr *int
 	zeroIntPtr := new(int)
@@ -245,7 +247,7 @@ func TestIsZeroInterface(t *testing.T) {
 	core.RunTestCases(t, interfaceTests)
 }
 
-// Test IsZero with edge cases
+// TestIsZeroEdgeCases tests the IsZero function with edge cases.
 func TestIsZeroEdgeCases(t *testing.T) {
 	edgeTests := []isZeroTestCase{
 		// Slices
@@ -347,7 +349,7 @@ func TestIsZeroComplexStruct(t *testing.T) {
 	core.RunTestCases(t, complexTests)
 }
 
-// Test IsZero with pointers
+// TestIsZeroPointers tests the IsZero function with pointers.
 func TestIsZeroPointers(t *testing.T) {
 	var nilInt *int
 	nonNilInt := new(int)
@@ -378,7 +380,7 @@ type innerStruct struct {
 	Value int
 }
 
-// Test IsZero with nested structs
+// TestIsZeroNestedStructs tests the IsZero function with nested structs.
 func TestIsZeroNestedStructs(t *testing.T) {
 	var nilOuterPtr *outerStruct
 	zeroOuterPtr := &outerStruct{}
@@ -568,7 +570,8 @@ func testZeroEdgeCasesNilFuncPointer(t *testing.T) {
 	core.AssertEqual(t, "initialized", fn(), "function result")
 }
 
-// Custom type that implements IsZero() bool for the interface branch.
+// hasIsZeroType is a custom type that implements IsZero() bool for the
+// interface branch.
 type hasIsZeroType struct {
 	zero bool
 }
@@ -592,7 +595,8 @@ func newIsZeroCustomInterfaceTestCase(name string, in hasIsZeroType,
 	return isZeroCustomInterfaceTestCase{name: name, in: in, want: want}
 }
 
-// Cover the `interface{ IsZero() bool }` branch of IsZero.
+// TestIsZeroCustomInterface covers the `interface{ IsZero() bool }`
+// branch of IsZero.
 func TestIsZeroCustomInterface(t *testing.T) {
 	core.RunTestCases(t, []isZeroCustomInterfaceTestCase{
 		newIsZeroCustomInterfaceTestCase("custom IsZero returns true",

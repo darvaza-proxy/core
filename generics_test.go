@@ -131,7 +131,7 @@ func (tc coalesceTestCase[T]) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, got, "Coalesce")
 }
 
-// Factory function for coalesceTestCase
+// newCoalesceTestCase returns a new coalesceTestCase.
 func newCoalesceTestCase[T comparable](name string, inputs []T, expected T) coalesceTestCase[T] {
 	return coalesceTestCase[T]{
 		name:     name,
@@ -193,7 +193,7 @@ func (tc coalescePointerTestCase[T]) Test(t *testing.T) {
 	core.AssertSame(t, tc.expected, got, "Coalesce")
 }
 
-// Factory function for coalescePointerTestCase
+// newCoalescePointerTestCase returns a new coalescePointerTestCase.
 func newCoalescePointerTestCase[T comparable](name string, inputs []*T, expected *T) coalescePointerTestCase[T] {
 	return coalescePointerTestCase[T]{
 		name:     name,
@@ -258,7 +258,8 @@ func TestCoalesceStruct(t *testing.T) {
 	core.RunTestCases(t, coalesceStructTestCases())
 }
 
-// Additional test cases for different numeric types
+// coalesceFloat64TestCases holds test cases for the Coalesce function
+// with float64 values.
 var coalesceFloat64TestCases = []coalesceTestCase[float64]{
 	newCoalesceTestCase("all zeros", core.S(0.0, 0.0, 0.0), 0.0),
 	newCoalesceTestCase("first non-zero", core.S(0.0, 3.14, 0.0, 2.71), 3.14),
@@ -272,7 +273,8 @@ func TestCoalesceFloat64(t *testing.T) {
 	core.RunTestCases(t, coalesceFloat64TestCases)
 }
 
-// Test cases for bool type
+// coalesceBoolTestCases holds test cases for the Coalesce function with
+// bool values.
 var coalesceBoolTestCases = []coalesceTestCase[bool]{
 	newCoalesceTestCase("all false", core.S(false, false, false), false),
 	newCoalesceTestCase("first true", core.S(false, true, false), true),
@@ -303,7 +305,7 @@ func (tc iifTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, got, "IIf")
 }
 
-// Factory function for iifTestCase
+// newIIfTestCase returns a new iifTestCase.
 func newIIfTestCase(name string, cond bool, yes, no, expected int) iifTestCase {
 	return iifTestCase{
 		name:     name,
@@ -346,7 +348,7 @@ func (tc iifStringTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, got, "IIf")
 }
 
-// Factory function for iifStringTestCase
+// newIIfStringTestCase returns a new iifStringTestCase.
 func newIIfStringTestCase(name string, cond bool, yes, no, expected string) iifStringTestCase {
 	return iifStringTestCase{
 		name:     name,
@@ -387,7 +389,7 @@ func (tc iifPointerTestCase) Test(t *testing.T) {
 	core.AssertSame(t, tc.expected, got, "IIf")
 }
 
-// Factory function for iifPointerTestCase
+// newIIfPointerTestCase returns a new iifPointerTestCase.
 func newIIfPointerTestCase(name string, cond bool, yes, no, expected *int) iifPointerTestCase {
 	return iifPointerTestCase{
 		name:     name,
@@ -436,7 +438,7 @@ func (tc iifStructTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, got, "IIf")
 }
 
-// Factory function for iifStructTestCase
+// newIIfStructTestCase returns a new iifStructTestCase.
 func newIIfStructTestCase(name string, cond bool, yes, no, expected testStruct) iifStructTestCase {
 	return iifStructTestCase{
 		name:     name,
@@ -463,7 +465,8 @@ func TestIIfStruct(t *testing.T) {
 	core.RunTestCases(t, iifStructTestCases())
 }
 
-// Test IIf with function evaluation (ensure both branches are evaluated before selection)
+// TestIIfEvaluation tests the IIf function with values returned by
+// function calls.
 func TestIIfEvaluation(t *testing.T) {
 	// Track which functions were called
 	var calledYes, calledNo bool
@@ -490,6 +493,7 @@ func evaluateNoFunction(called *bool) int {
 }
 
 // Benchmark tests
+
 func BenchmarkCoalesceInt(b *testing.B) {
 	inputs := core.S(0, 0, 0, 42, 0, 100)
 	for b.Loop() {

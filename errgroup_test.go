@@ -29,7 +29,7 @@ type errGroupGoTestCase struct {
 	cancelManually bool
 }
 
-// newErrGroupGoTestCase creates a new errGroupGoTestCase
+// newErrGroupGoTestCase returns a new errGroupGoTestCase.
 func newErrGroupGoTestCase(name string, runFunc func(context.Context) error,
 	shutdownFunc func() error, expectError, expectCancel bool) errGroupGoTestCase {
 	return errGroupGoTestCase{
@@ -136,7 +136,7 @@ type errGroupGoCatchTestCase struct {
 	expectError bool
 }
 
-// newErrGroupGoCatchTestCase creates a new errGroupGoCatchTestCase
+// newErrGroupGoCatchTestCase returns a new errGroupGoCatchTestCase.
 func newErrGroupGoCatchTestCase(name string, runFunc func(context.Context) error,
 	catchFunc func(context.Context, error) error, expectError bool) errGroupGoCatchTestCase {
 	return errGroupGoCatchTestCase{
@@ -198,8 +198,8 @@ func TestErrGroupGoCatch(t *testing.T) {
 	core.RunTestCases(t, errGroupGoCatchTestCases)
 }
 
-// GoCatch refuses a nil run function outright rather than spawning a
-// worker that cannot run.
+// TestErrGroupGoCatchNilFunction states that GoCatch refuses a nil run
+// function outright rather than spawning a worker that cannot run.
 func TestErrGroupGoCatchNilFunction(t *testing.T) {
 	var eg core.ErrGroup
 

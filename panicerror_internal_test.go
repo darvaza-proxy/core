@@ -32,10 +32,11 @@ func (tc deeperTestCase) Test(t *testing.T) {
 	AssertEqual(t, tc.want, deeper(tc.skip), "deeper(%d)", tc.skip)
 }
 
-// The clamped rows all state 1, the same answer the zero row states, so
-// a negative skip is indistinguishable from no skip at all. The far
-// positive row declares that the positive side counts on, and the max
-// skip row that it stops at math.MaxInt instead of wrapping.
+// deeperTestCases returns the test cases for the deeper function. The
+// negative rows all state 1, the same answer the zero row states, so a
+// negative skip is indistinguishable from no skip at all. The far
+// positive row states that a large positive skip still gains one, and
+// the max skip row that it stops at math.MaxInt instead of wrapping.
 func deeperTestCases() []deeperTestCase {
 	return []deeperTestCase{
 		newDeeperTestCase("no skip", 0, 1),

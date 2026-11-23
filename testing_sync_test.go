@@ -428,8 +428,9 @@ func TestAssertQuiet(t *testing.T) {
 	core.RunTestCases(t, assertQuietTestCases())
 }
 
-// AssertQuiet reads the event it fails on and nothing past it, which is
-// where it parts from AssertOpen.
+// TestAssertQuietStopsAtFirstEvent states that AssertQuiet reads the
+// event it fails on and nothing past it, which is where it parts from
+// AssertOpen.
 func TestAssertQuietStopsAtFirstEvent(t *testing.T) {
 	ch := core.ChanWithSendsForTest(3)()
 

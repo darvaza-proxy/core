@@ -22,7 +22,7 @@ type spinLockTryLockTestCase struct {
 	expected bool
 }
 
-// Factory function for spinLockTryLockTestCase
+// newSpinLockTryLockTestCase returns a new spinLockTryLockTestCase.
 func newSpinLockTryLockTestCase(name string, setup func() *core.SpinLock, expected bool) spinLockTryLockTestCase {
 	return spinLockTryLockTestCase{
 		name:     name,
@@ -62,7 +62,7 @@ type spinLockLockTestCase struct {
 	name  string
 }
 
-// Factory function for spinLockLockTestCase
+// newSpinLockLockTestCase returns a new spinLockLockTestCase.
 func newSpinLockLockTestCase(name string, setup func() *core.SpinLock) spinLockLockTestCase {
 	return spinLockLockTestCase{
 		name:  name,
@@ -135,7 +135,7 @@ type spinLockUnlockTestCase struct {
 	shouldPanic bool
 }
 
-// Factory function for spinLockUnlockTestCase
+// newSpinLockUnlockTestCase returns a new spinLockUnlockTestCase.
 func newSpinLockUnlockTestCase(name string, setup func() *core.SpinLock, shouldPanic bool) spinLockUnlockTestCase {
 	return spinLockUnlockTestCase{
 		name:        name,

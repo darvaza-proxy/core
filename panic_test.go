@@ -85,8 +85,8 @@ func TestAsRecoveredNil(t *testing.T) {
 	core.AssertNil(t, core.AsRecovered(nil), "result")
 }
 
-// AsRecovered hands back a value that is already Recovered rather than
-// wrapping it a second time.
+// TestAsRecoveredPassThrough states that AsRecovered hands back a value
+// that is already Recovered rather than wrapping it a second time.
 func TestAsRecoveredPassThrough(t *testing.T) {
 	var rec core.Recovered = core.NewPanicError(0, "wrapped error")
 
@@ -200,8 +200,8 @@ func TestCatcherDoNil(t *testing.T) {
 	core.AssertNoError(t, catcher.Do(nil), "result")
 }
 
-// Catcher.Do hands back a payload that is already Recovered rather than
-// wrapping it a second time.
+// TestCatcherDoPassThrough states that Catcher.Do hands back a payload
+// that is already Recovered rather than wrapping it a second time.
 func TestCatcherDoPassThrough(t *testing.T) {
 	var catcher core.Catcher
 	var rec core.Recovered = core.NewPanicError(0, core.ErrSentinelForTest)
@@ -325,8 +325,8 @@ func TestCatcherTryNil(t *testing.T) {
 	core.AssertNil(t, catcher.Recovered(), "recovered")
 }
 
-// Catcher.Try stores a payload that is already Recovered rather than
-// wrapping it a second time.
+// TestCatcherTryPassThrough states that Catcher.Try stores a payload that
+// is already Recovered rather than wrapping it a second time.
 func TestCatcherTryPassThrough(t *testing.T) {
 	var catcher core.Catcher
 	var rec core.Recovered = core.NewPanicError(0, core.ErrSentinelForTest)
@@ -402,8 +402,9 @@ type callerRecovered struct {
 func (r callerRecovered) Error() string  { return fmt.Sprint(r.payload) }
 func (r callerRecovered) Recovered() any { return r.payload }
 
-// The first panic caught survives: a later one, whatever type of
-// Recovered it arrives as, does not replace it.
+// TestCatcherFirstPanicWins states that the first panic caught survives:
+// a later one, whatever type of Recovered it arrives as, does not replace
+// it.
 func TestCatcherFirstPanicWins(t *testing.T) {
 	var catcher core.Catcher
 
@@ -532,8 +533,9 @@ func TestCatcherAbort(t *testing.T) {
 	core.RunTestCases(t, catcherAbortTestCases)
 }
 
-// Catcher.Do reaches fn through Try, so an abort inside it passes on to
-// MockT.Run as well, and the Catcher records nothing.
+// TestCatcherDoAbort states that Catcher.Do reaches fn through Try, so an
+// abort inside it passes on to MockT.Run as well, and the Catcher records
+// nothing.
 func TestCatcherDoAbort(t *testing.T) {
 	var catcher core.Catcher
 	var continued bool
@@ -554,8 +556,8 @@ func TestCatcherDoAbort(t *testing.T) {
 	core.AssertNil(t, catcher.Recovered(), "recovered")
 }
 
-// Catch reaches fn through a Catcher, so an abort inside it passes on to
-// MockT.Run as well.
+// TestCatchAbort states that Catch reaches fn through a Catcher, so an
+// abort inside it passes on to MockT.Run as well.
 func TestCatchAbort(t *testing.T) {
 	var continued bool
 	mock := &core.MockT{}
@@ -678,8 +680,8 @@ func TestCatchNil(t *testing.T) {
 	core.AssertNoError(t, core.Catch(nil), "result")
 }
 
-// Catch hands back a payload that is already Recovered rather than
-// wrapping it a second time.
+// TestCatchPassThrough states that Catch hands back a payload that is
+// already Recovered rather than wrapping it a second time.
 func TestCatchPassThrough(t *testing.T) {
 	var rec core.Recovered = core.NewPanicError(0, core.ErrSentinelForTest)
 

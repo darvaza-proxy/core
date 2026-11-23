@@ -48,7 +48,7 @@ func (tc keysTestCase) Test(t *testing.T) {
 	}
 }
 
-// Factory function for keysTestCase
+// newKeysTestCase returns a new keysTestCase.
 func newKeysTestCase(name string, input map[string]int, expected int) keysTestCase {
 	return keysTestCase{
 		name:     name,
@@ -87,7 +87,7 @@ func (tc sortedKeysTestCase) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, got, "SortedKeys(%v)", tc.input)
 }
 
-// Factory function for sortedKeysTestCase
+// newSortedKeysTestCase returns a new sortedKeysTestCase.
 func newSortedKeysTestCase(name string, input map[string]int, expected []string) sortedKeysTestCase {
 	return sortedKeysTestCase{
 		name:     name,
@@ -100,7 +100,7 @@ func TestSortedKeys(t *testing.T) {
 	core.RunTestCases(t, sortedKeysTestCases)
 }
 
-// Test SortedKeys with int keys
+// TestSortedKeysInt tests the SortedKeys function with int keys.
 func TestSortedKeysInt(t *testing.T) {
 	input := map[int]string{10: "ten", 2: "two", 1: "one", 20: "twenty"}
 	expected := core.S(1, 2, 10, 20)
@@ -132,7 +132,7 @@ func (tc sortedValuesTestCase) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, got, "SortedValues(%v)", tc.input)
 }
 
-// Factory function for sortedValuesTestCase
+// newSortedValuesTestCase returns a new sortedValuesTestCase.
 func newSortedValuesTestCase(name string, input map[string]int, expected []int) sortedValuesTestCase {
 	return sortedValuesTestCase{
 		name:     name,
@@ -177,7 +177,7 @@ func (tc sortedValuesCondTestCase) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, got, "SortedValuesCond(%v, _)", tc.input)
 }
 
-// Factory function for sortedValuesCondTestCase
+// newSortedValuesCondTestCase returns a new sortedValuesCondTestCase.
 func newSortedValuesCondTestCase(name string, input map[string]int,
 	predicate func(int) bool, expected []int) sortedValuesCondTestCase {
 	return sortedValuesCondTestCase{
@@ -192,7 +192,8 @@ func TestSortedValuesCond(t *testing.T) {
 	core.RunTestCases(t, sortedValuesCondTestCases)
 }
 
-// Test SortedValuesUnlikelyCond
+// TestSortedValuesUnlikelyCond tests the SortedValuesUnlikelyCond
+// function.
 func TestSortedValuesUnlikelyCond(t *testing.T) {
 	input := map[string]int{"a": 1, "b": 2, "c": 3, "d": 4}
 	predicate := func(v int) bool { return v == 3 }
@@ -551,7 +552,8 @@ func (tc mapListForEachElementTestCase) Test(t *testing.T) {
 	}
 }
 
-// Factory function for mapListForEachElementTestCase
+// newMapListForEachElementTestCase returns a new
+// mapListForEachElementTestCase.
 func newMapListForEachElementTestCase(name string, m map[string]*list.List,
 	key string, fn func(*list.Element) bool, expected []string) mapListForEachElementTestCase {
 	return mapListForEachElementTestCase{
@@ -642,7 +644,7 @@ func (tc mapAllListContainsTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, got, "MapAllListContains(_, %q)", tc.value)
 }
 
-// Factory function for mapAllListContainsTestCase
+// newMapAllListContainsTestCase returns a new mapAllListContainsTestCase.
 func newMapAllListContainsTestCase(name string, m map[string]*list.List,
 	value string, expected bool) mapAllListContainsTestCase {
 	return mapAllListContainsTestCase{
@@ -742,7 +744,8 @@ func TestMapAllListForEachElement(t *testing.T) {
 	core.AssertEqual(t, 2, count, "early stop count")
 }
 
-// Test edge cases
+// TestMapListEdgeCases tests edge cases of the MapListInsertUniqueFn and
+// MapListAppendUniqueFn functions.
 func TestMapListEdgeCases(t *testing.T) {
 	// Test MapListInsertUniqueFn with nil map
 	core.MapListInsertUniqueFn(nil, "key", "value", func(a, b string) bool { return a == b })
@@ -763,6 +766,7 @@ func TestMapListEdgeCases(t *testing.T) {
 }
 
 // Benchmark tests
+
 func BenchmarkKeys(b *testing.B) {
 	m := make(map[string]int)
 	for i := range 100 {

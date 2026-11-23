@@ -79,7 +79,7 @@ type compoundErrorErrorTestCase struct {
 	errs     []error
 }
 
-// newCompoundErrorErrorTestCase creates a new compoundErrorErrorTestCase
+// newCompoundErrorErrorTestCase returns a new compoundErrorErrorTestCase.
 func newCompoundErrorErrorTestCase(name string, errs []error, expected string) compoundErrorErrorTestCase {
 	return compoundErrorErrorTestCase{
 		name:     name,
@@ -168,7 +168,7 @@ type compoundErrorOKTestCase struct {
 	expected bool
 }
 
-// newCompoundErrorOKTestCase creates a new compoundErrorOKTestCase
+// newCompoundErrorOKTestCase returns a new compoundErrorOKTestCase.
 func newCompoundErrorOKTestCase(name string, errs []error, expected bool) compoundErrorOKTestCase {
 	return compoundErrorOKTestCase{
 		name:     name,
@@ -221,7 +221,7 @@ type compoundErrorAsErrorTestCase struct {
 	expectNil bool
 }
 
-// newCompoundErrorAsErrorTestCase creates a new compoundErrorAsErrorTestCase
+// newCompoundErrorAsErrorTestCase returns a new compoundErrorAsErrorTestCase.
 func newCompoundErrorAsErrorTestCase(name string, errs []error, expectNil bool) compoundErrorAsErrorTestCase {
 	return compoundErrorAsErrorTestCase{
 		name:      name,
@@ -261,9 +261,9 @@ func TestCompoundErrorAsError(t *testing.T) {
 	core.RunTestCases(t, compoundErrorAsErrorTestCases)
 }
 
-// A nil receiver holds no errors, so the three emptiness accessors agree on
-// it. The table above cannot state this: its Test body builds the receiver.
-// AsError dereferenced it before OK did the guarding for both.
+// TestCompoundErrorNilReceiver tests that a nil receiver holds no errors,
+// so the three emptiness accessors agree on it. The AsError table cannot
+// state this: its Test body builds the receiver.
 func TestCompoundErrorNilReceiver(t *testing.T) {
 	var ce *core.CompoundError
 
@@ -280,7 +280,8 @@ type compoundErrorAppendErrorTestCase struct {
 	expectedLen int
 }
 
-// newCompoundErrorAppendErrorTestCase creates a new compoundErrorAppendErrorTestCase
+// newCompoundErrorAppendErrorTestCase returns a new
+// compoundErrorAppendErrorTestCase.
 func newCompoundErrorAppendErrorTestCase(name string, initial, toAppend []error,
 	expectedLen int) compoundErrorAppendErrorTestCase {
 	return compoundErrorAppendErrorTestCase{
@@ -617,7 +618,8 @@ func TestCompoundErrorIsInterface(t *testing.T) {
 	}
 }
 
-// Test OK() on a nil receiver — should report true.
+// TestCompoundErrorNilOK tests that the CompoundError.OK method reports
+// true on a nil receiver.
 func TestCompoundErrorNilOK(t *testing.T) {
 	var ce *core.CompoundError
 	core.AssertTrue(t, ce.OK(), "nil CompoundError.OK")

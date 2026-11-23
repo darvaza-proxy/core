@@ -47,7 +47,7 @@ func (tc sliceReverseTestCase) Test(t *testing.T) {
 	}
 }
 
-// Factory function for sliceReverseTestCase
+// newSliceReverseTestCase returns a new sliceReverseTestCase.
 func newSliceReverseTestCase(name string, a, b []int) sliceReverseTestCase {
 	return sliceReverseTestCase{
 		name: name,
@@ -88,8 +88,10 @@ func eq[T core.Ordered](a, b T) bool {
 	return a == b
 }
 
-// The unique helpers keep the first occurrence of each element in its
-// place, so the expectations are in input order and compared as they are.
+// testSliceUnique checks that each of the unique helpers turns the before
+// slice into the after one. They keep the first occurrence of each
+// element in its place, so the expectations are in input order and
+// compared as they are.
 func testSliceUnique[T core.Ordered](t *testing.T, before, after []T) {
 	t.Helper()
 
@@ -124,7 +126,7 @@ func TestSliceUniqueString(t *testing.T) {
 	testSliceUnique(t, strs, expectStrs)
 }
 
-// Test cases for SliceMinus function
+// sliceMinusTestCase is a test case for the SliceMinus function.
 type sliceMinusTestCase struct {
 	name     string
 	a        []int
@@ -163,7 +165,7 @@ func TestSliceMinus(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceMinusFn function
+// sliceMinusFnTestCase is a test case for the SliceMinusFn function.
 type sliceMinusFnTestCase struct {
 	equal    func(string, string) bool
 	name     string
@@ -212,7 +214,7 @@ func TestSliceMinusFn(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceRandom function
+// sliceRandomTestCase is a test case for the SliceRandom function.
 type sliceRandomTestCase struct {
 	name   string
 	want   string
@@ -255,7 +257,7 @@ func TestSliceRandom(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceContains function
+// sliceContainsTestCase is a test case for the SliceContains function.
 type sliceContainsTestCase struct {
 	name     string
 	slice    []int
@@ -272,7 +274,7 @@ func (tc sliceContainsTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, result, "SliceContains result")
 }
 
-// Factory function for sliceContainsTestCase
+// newSliceContainsTestCase returns a new sliceContainsTestCase.
 func newSliceContainsTestCase(name string, slice []int, value int, expected bool) sliceContainsTestCase {
 	return sliceContainsTestCase{
 		name:     name,
@@ -298,7 +300,7 @@ func TestSliceContains(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceMap function
+// sliceMapTestCase is a test case for the SliceMap function.
 type sliceMapTestCase[T1, T2 any] struct {
 	name     string
 	input    []T1
@@ -315,7 +317,7 @@ func (tc sliceMapTestCase[T1, T2]) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, result, "SliceMap")
 }
 
-// Factory function for sliceMapTestCase
+// newSliceMapTestCase returns a new sliceMapTestCase.
 func newSliceMapTestCase[T1, T2 any](name string, input []T1, fn func([]T2, T1) []T2,
 	expected []T2) sliceMapTestCase[T1, T2] {
 	return sliceMapTestCase[T1, T2]{
@@ -384,7 +386,7 @@ func runTestSliceMapStringToInt(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceReversed function
+// sliceReversedTestCase is a test case for the SliceReversed function.
 type sliceReversedTestCase struct {
 	name     string
 	input    []int
@@ -403,7 +405,7 @@ func (tc sliceReversedTestCase) Test(t *testing.T) {
 	core.AssertSliceEqual(t, original, tc.input, "original unchanged")
 }
 
-// Factory function for sliceReversedTestCase
+// newSliceReversedTestCase returns a new sliceReversedTestCase.
 func newSliceReversedTestCase(name string, input, expected []int) sliceReversedTestCase {
 	return sliceReversedTestCase{
 		name:     name,
@@ -425,7 +427,8 @@ func TestSliceReversed(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceReversedFn function
+// sliceReversedFnTestCase is a test case for the SliceReversedFn
+// function.
 type sliceReversedFnTestCase[T any] struct {
 	name     string
 	input    []T
@@ -442,7 +445,7 @@ func (tc sliceReversedFnTestCase[T]) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, result, "SliceReversedFn")
 }
 
-// Factory function for sliceReversedFnTestCase
+// newSliceReversedFnTestCase returns a new sliceReversedFnTestCase.
 func newSliceReversedFnTestCase[T any](name string, input []T, fn func([]T, T) (T, bool),
 	expected []T) sliceReversedFnTestCase[T] {
 	return sliceReversedFnTestCase[T]{
@@ -471,7 +474,7 @@ func TestSliceReversedFn(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for SliceSortFn function
+// sliceSortFnTestCase is a test case for the SliceSortFn function.
 type sliceSortFnTestCase[T any] struct {
 	name     string
 	input    []T
@@ -490,7 +493,7 @@ func (tc sliceSortFnTestCase[T]) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, result, "SliceSortFn")
 }
 
-// Factory function for sliceSortFnTestCase
+// newSliceSortFnTestCase returns a new sliceSortFnTestCase.
 func newSliceSortFnTestCase[T any](name string, input []T, less func(T, T) bool, expected []T) sliceSortFnTestCase[T] {
 	return sliceSortFnTestCase[T]{
 		name:     name,
@@ -582,7 +585,8 @@ func TestSliceSort(t *testing.T) {
 	))
 }
 
-// Test cases for SliceSortOrdered function
+// sliceSortOrderedTestCase is a test case for the SliceSortOrdered
+// function.
 type sliceSortOrderedTestCase[T core.Ordered] struct {
 	name     string
 	input    []T
@@ -600,7 +604,7 @@ func (tc sliceSortOrderedTestCase[T]) Test(t *testing.T) {
 	core.AssertSliceEqual(t, tc.expected, result, "SliceSortOrdered")
 }
 
-// Factory function for sliceSortOrderedTestCase
+// newSliceSortOrderedTestCase returns a new sliceSortOrderedTestCase.
 func newSliceSortOrderedTestCase[T core.Ordered](name string, input, expected []T) sliceSortOrderedTestCase[T] {
 	return sliceSortOrderedTestCase[T]{
 		name:     name,
@@ -648,7 +652,8 @@ func TestSliceSortOrdered(t *testing.T) {
 	core.RunTestCases(t, floatTestCases)
 }
 
-// Test cases for SliceP function with int
+// slicePIntTestCase is a test case for the SliceP function with int
+// values.
 type slicePIntTestCase struct {
 	name     string
 	input    []int
@@ -668,7 +673,7 @@ func (tc slicePIntTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, result, "SliceP(%v, %.2f)", tc.input, tc.p)
 }
 
-// Factory function for slicePIntTestCase
+// newSlicePIntTestCase returns a new slicePIntTestCase.
 func newSlicePIntTestCase(name string, input []int, p float64, expected int) slicePIntTestCase {
 	return slicePIntTestCase{
 		name:     name,
@@ -678,7 +683,8 @@ func newSlicePIntTestCase(name string, input []int, p float64, expected int) sli
 	}
 }
 
-// Test cases for SliceP function with float64
+// slicePFloatTestCase is a test case for the SliceP function with
+// float64 values.
 type slicePFloatTestCase struct {
 	name     string
 	input    []float64
@@ -698,7 +704,7 @@ func (tc slicePFloatTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, result, "SliceP(%v, %.2f)", tc.input, tc.p)
 }
 
-// Factory function for slicePFloatTestCase
+// newSlicePFloatTestCase returns a new slicePFloatTestCase.
 func newSlicePFloatTestCase(name string, input []float64, p, expected float64) slicePFloatTestCase {
 	return slicePFloatTestCase{
 		name:     name,
@@ -708,7 +714,8 @@ func newSlicePFloatTestCase(name string, input []float64, p, expected float64) s
 	}
 }
 
-// Test cases for SliceP function with string
+// slicePStringTestCase is a test case for the SliceP function with
+// string values.
 type slicePStringTestCase struct {
 	name     string
 	expected string
@@ -728,7 +735,7 @@ func (tc slicePStringTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, result, "SliceP(%v, %.2f)", tc.input, tc.p)
 }
 
-// Factory function for slicePStringTestCase
+// newSlicePStringTestCase returns a new slicePStringTestCase.
 func newSlicePStringTestCase(name string, input []string, p float64, expected string) slicePStringTestCase {
 	return slicePStringTestCase{
 		name:     name,
@@ -796,7 +803,8 @@ func TestSliceP(t *testing.T) {
 	core.RunTestCases(t, slicePStringTestCases())
 }
 
-// Cover the short-circuit branches of SliceEqual/SliceEqualFn.
+// TestSliceEqualShortCircuits covers the short-circuit branches of
+// SliceEqual and SliceEqualFn.
 func TestSliceEqualShortCircuits(t *testing.T) {
 	a := core.S(1, 2, 3)
 	b := core.S(1, 2)
@@ -807,7 +815,8 @@ func TestSliceEqualShortCircuits(t *testing.T) {
 	core.AssertFalse(t, core.SliceEqual(core.S(1, 2, 3), core.S(1, 2, 4)), "values differ")
 }
 
-// Cover nil-pointer early-returns and nil-fn NO-OP in slice helpers.
+// TestSliceUniquifyNilPtr tests that SliceUniquify and SliceUniquifyFn
+// return an empty slice when given a nil pointer.
 func TestSliceUniquifyNilPtr(t *testing.T) {
 	result := core.SliceUniquify[int](nil)
 	core.AssertEqual(t, 0, len(result), "SliceUniquify nil ptr returns empty slice")
@@ -823,7 +832,8 @@ type sliceReplaceFnNilFnTestCase struct {
 
 func (tc sliceReplaceFnNilFnTestCase) Name() string { return tc.name }
 
-// A nil function returns the slice it was given, untouched.
+// Test states that a nil function returns the slice it was given,
+// untouched.
 func (tc sliceReplaceFnNilFnTestCase) Test(t *testing.T) {
 	original := core.SliceCopy(tc.in)
 
@@ -853,8 +863,8 @@ type sliceCopyFnNilFnTestCase struct {
 
 func (tc sliceCopyFnNilFnTestCase) Name() string { return tc.name }
 
-// A nil function gives a copy of the slice, never the slice itself, and
-// a nil slice gives an empty one.
+// Test states that a nil function gives a copy of the slice, never the
+// slice itself, and a nil slice gives an empty one.
 func (tc sliceCopyFnNilFnTestCase) Test(t *testing.T) {
 	result := core.SliceCopyFn(tc.in, nil)
 	core.AssertSliceEqual(t, tc.expected, result, "copy")

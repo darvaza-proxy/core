@@ -22,7 +22,7 @@ var (
 	_ core.TestCase = mockTRunCarryOverTestCase{}
 )
 
-// Test MockT implementation
+// TestMockT tests the MockT implementation.
 func TestMockT(t *testing.T) {
 	t.Run("initial state", testMockTInitialState)
 	t.Run("helper functionality", testMockTHelper)
@@ -38,7 +38,7 @@ func TestMockT(t *testing.T) {
 	t.Run("concurrent safety", testMockTConcurrent)
 }
 
-// Test S helper function
+// TestS tests the S helper function.
 func TestS(t *testing.T) {
 	// Test with integers
 	intSlice := core.S(1, 2, 3)
@@ -64,7 +64,7 @@ func undecidedPair() (a, b map[string]int) {
 	return map[string]int{"a": 1}, map[string]int{"a": 1}
 }
 
-// Test AssertEqual
+// TestAssertEqual tests the AssertEqual function.
 func TestAssertEqual(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -91,7 +91,7 @@ func TestAssertEqual(t *testing.T) {
 		"undecided for map[string]int, needs a deep comparison", "undecided")
 }
 
-// Test AssertNotEqual
+// TestAssertNotEqual tests the AssertNotEqual function.
 func TestAssertNotEqual(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -119,7 +119,7 @@ func TestAssertNotEqual(t *testing.T) {
 		"undecided for map[string]int, needs a deep comparison", "undecided")
 }
 
-// Test AssertSliceEqual
+// TestAssertSliceEqual tests the AssertSliceEqual function.
 func TestAssertSliceEqual(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -174,7 +174,7 @@ func TestAssertSliceEqual(t *testing.T) {
 		"mixed test"), "index 1: expected 1, got 2", "mixed")
 }
 
-// Test AssertDeepEqual
+// TestAssertDeepEqual tests the AssertDeepEqual function.
 func TestAssertDeepEqual(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -214,7 +214,7 @@ func TestEqualMethodVersusDeepEqual(t *testing.T) {
 		"expected {x [1]}, got {x [2]}", "deep")
 }
 
-// Test AssertNotDeepEqual
+// TestAssertNotDeepEqual tests the AssertNotDeepEqual function.
 func TestAssertNotDeepEqual(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -226,7 +226,7 @@ func TestAssertNotDeepEqual(t *testing.T) {
 		"deep equal test"), "expected a different value, got [[1]]", "equal")
 }
 
-// Test AssertContains
+// TestAssertContains tests the AssertContains function.
 func TestAssertContains(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -243,7 +243,7 @@ func TestAssertContains(t *testing.T) {
 		"empty substring test"), "expected a non-empty substring", "empty")
 }
 
-// Test AssertNotContain
+// TestAssertNotContain tests the AssertNotContain function.
 func TestAssertNotContain(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -260,7 +260,7 @@ func TestAssertNotContain(t *testing.T) {
 		"empty substring test"), "expected a non-empty substring", "empty")
 }
 
-// Test AssertError and AssertNoError
+// TestAssertError tests the AssertError and AssertNoError functions.
 func TestAssertError(t *testing.T) {
 	mock := &core.MockT{}
 	testErr := errors.New("test error")
@@ -294,7 +294,7 @@ func TestAssertError(t *testing.T) {
 	core.AssertTrue(t, mock.HasErrors(), "has errors on failure")
 }
 
-// Test AssertTrue and AssertFalse
+// TestAssertBool tests the AssertTrue and AssertFalse functions.
 func TestAssertBool(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -327,7 +327,7 @@ func TestAssertBool(t *testing.T) {
 	core.AssertEqual(t, true, mock.HasErrors(), "HasErrors")
 }
 
-// Test AssertNil and AssertNotNil
+// TestAssertNil tests the AssertNil and AssertNotNil functions.
 func TestAssertNil(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -368,7 +368,7 @@ func TestAssertNil(t *testing.T) {
 	core.AssertTrue(t, mock.HasErrors(), "has errors on failure")
 }
 
-// Test AssertErrorIs
+// TestAssertErrorIs tests the AssertErrorIs function.
 func TestAssertErrorIs(t *testing.T) {
 	mock := &core.MockT{}
 	baseErr := errors.New("base error")
@@ -389,7 +389,7 @@ func TestAssertErrorIs(t *testing.T) {
 	core.AssertTrue(t, mock.HasErrors(), "has errors on failure")
 }
 
-// Test AssertNotErrorIs
+// TestAssertNotErrorIs tests the AssertNotErrorIs function.
 func TestAssertNotErrorIs(t *testing.T) {
 	mock := &core.MockT{}
 	baseErr := errors.New("base error")
@@ -426,7 +426,7 @@ func TestAssertNotErrorIs(t *testing.T) {
 	core.AssertTrue(t, mock.HasErrors(), "has errors on failure")
 }
 
-// Test AssertErrorIsFn
+// TestAssertErrorIsFn tests the AssertErrorIsFn function.
 func TestAssertErrorIsFn(t *testing.T) {
 	mock := &core.MockT{}
 	baseErr := errors.New("base error")
@@ -732,7 +732,7 @@ func assertPanicTestCases() []assertPanicTestCase {
 	}
 }
 
-// Test AssertPanic
+// TestAssertPanic tests the AssertPanic function.
 func TestAssertPanic(t *testing.T) {
 	core.RunTestCases(t, assertPanicTestCases())
 }
@@ -900,7 +900,7 @@ func TestAssertNoPanicAbort(t *testing.T) {
 	core.RunTestCases(t, assertNoPanicAbortTestCases)
 }
 
-// Test AssertNoPanic
+// TestAssertNoPanic tests the AssertNoPanic function.
 func TestAssertNoPanic(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -929,7 +929,7 @@ func TestAssertNoPanic(t *testing.T) {
 	assertFailed(t, mock, result, "expected a function", "nil function")
 }
 
-// Test RunConcurrentTest
+// TestRunConcurrentTest tests the RunConcurrentTest function.
 func TestRunConcurrentTest(t *testing.T) {
 	mock := &core.MockT{}
 	var counter atomic.Int64
@@ -953,7 +953,8 @@ func TestRunConcurrentTest(t *testing.T) {
 	core.AssertTrue(t, strings.Contains(err.Error(), "worker error"), "error message")
 }
 
-// Test TestCase interface and RunTestCases
+// mockTestCase is a TestCase that records whether its Test method ran,
+// for testing the RunTestCases function.
 type mockTestCase struct {
 	name   string
 	called bool
@@ -988,7 +989,7 @@ func TestRunTestCases(t *testing.T) {
 	core.AssertTrue(t, tc3.called, "test case 3 called")
 }
 
-// Test RunBenchmark
+// TestRunBenchmark tests the RunBenchmark function.
 func TestRunBenchmark(t *testing.T) {
 	setupCalled := false
 	execCount := 0
@@ -1297,7 +1298,7 @@ func testMockTConcurrent(t *testing.T) {
 	core.AssertEqual(t, expectedHelpers, mock.NumHelperCalls(), "concurrent helper count")
 }
 
-// Test AssertSame
+// TestAssertSame tests the AssertSame function.
 func TestAssertSame(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -1341,7 +1342,7 @@ func TestAssertSame(t *testing.T) {
 	core.AssertFalse(t, mock.HasLogs(), "no logs on slice failure")
 }
 
-// Test AssertNotSame
+// TestAssertNotSame tests the AssertNotSame function.
 func TestAssertNotSame(t *testing.T) {
 	mock := &core.MockT{}
 
@@ -1650,7 +1651,8 @@ func TestIsMockTAbort(t *testing.T) {
 	core.RunTestCases(t, isMockTAbortTestCases())
 }
 
-// Test early abort pattern: if !Assert() { FailNow() }
+// TestEarlyAbortPattern tests the early abort pattern:
+// if !Assert() { FailNow() }
 func TestEarlyAbortPattern(t *testing.T) {
 	t.Run("successful assertion continues", testEarlyAbortSuccess)
 	t.Run("failed assertion aborts", testEarlyAbortFailure)
@@ -1767,7 +1769,8 @@ func testEarlyAbortMixed(t *testing.T) {
 		"Log showing execution continued")
 }
 
-// Test AssertMustFoo() functions that call FailNow() on failure
+// TestAssertMustFunctions tests the AssertMustFoo() functions, which call
+// FailNow() on failure.
 func TestAssertMustFunctions(t *testing.T) {
 	t.Run("AssertMustEqual", testAssertMustEqual)
 	t.Run("AssertMustNotEqual", testAssertMustNotEqual)

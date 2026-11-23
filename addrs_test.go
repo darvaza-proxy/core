@@ -16,7 +16,7 @@ var (
 	_ core.TestCase = getInterfacesNamesTestCase{}
 )
 
-// Test cases for ParseAddr
+// parseAddrTestCase is a test case for the ParseAddr function.
 type parseAddrTestCase struct {
 	// netip.Addr struct - result value
 	want netip.Addr
@@ -84,7 +84,7 @@ func TestParseAddr(t *testing.T) {
 	core.RunTestCases(t, parseAddrTestCases)
 }
 
-// Test cases for ParseNetIP
+// parseNetIPTestCase is a test case for the ParseNetIP function.
 type parseNetIPTestCase struct {
 	name    string
 	input   string
@@ -129,7 +129,7 @@ func TestParseNetIP(t *testing.T) {
 	core.RunTestCases(t, parseNetIPTestCases)
 }
 
-// Test cases for AddrFromNetIP
+// addrFromNetIPTestCase is a test case for the AddrFromNetIP function.
 type addrFromNetIPTestCase struct {
 	// netip.Addr struct - result value
 	want netip.Addr
@@ -183,7 +183,7 @@ func TestAddrFromNetIP(t *testing.T) {
 	core.RunTestCases(t, addrFromNetIPTestCases)
 }
 
-// Test GetStringIPAddresses
+// TestGetStringIPAddresses tests the GetStringIPAddresses function.
 func TestGetStringIPAddresses(t *testing.T) {
 	// Since we can't easily mock net.InterfaceByName and net.InterfaceAddrs,
 	// we'll test with the real interfaces but handle the case where there are none
@@ -239,7 +239,7 @@ func testAllStringInterfaces(t *testing.T) {
 	}
 }
 
-// Test GetNetIPAddresses
+// TestGetNetIPAddresses tests the GetNetIPAddresses function.
 func TestGetNetIPAddresses(t *testing.T) {
 	t.Run("all interfaces", testAllNetIPInterfaces)
 	t.Run("invalid interface", testInvalidNetIPInterface)
@@ -267,7 +267,7 @@ func testInvalidNetIPInterface(t *testing.T) {
 	core.AssertError(t, err, "invalid interface")
 }
 
-// Test GetIPAddresses
+// TestGetIPAddresses tests the GetIPAddresses function.
 func TestGetIPAddresses(t *testing.T) {
 	t.Run("all interfaces", testAllIPAddressInterfaces)
 	t.Run("multiple interfaces with error", testMultipleInterfacesWithError)
@@ -302,7 +302,8 @@ func testMultipleInterfacesWithError(t *testing.T) {
 	core.AssertError(t, err, "mixed valid and invalid interfaces")
 }
 
-// Test GetInterfacesNames
+// getInterfacesNamesTestCase is a test case for the GetInterfacesNames
+// function.
 type getInterfacesNamesTestCase struct {
 	name   string
 	except []string
@@ -370,6 +371,7 @@ func testExclusionRemovesInterfaces(t *testing.T) {
 }
 
 // Benchmarks
+
 func BenchmarkParseAddr(b *testing.B) {
 	for b.Loop() {
 		_, _ = core.ParseAddr("192.168.1.1")

@@ -8,7 +8,8 @@ import (
 
 var _ TestCase = typeSpecificAddrPortTestCase{}
 
-// Test typeSpecificAddrPort directly
+// typeSpecificAddrPortTestCase is a test case for the typeSpecificAddrPort
+// function, called directly.
 type typeSpecificAddrPortTestCase struct {
 	name      string
 	input     any
