@@ -377,6 +377,7 @@ func TestAsWithConcreteTypes(t *testing.T) {
 }
 
 // Benchmark tests
+
 func BenchmarkAs(b *testing.B) {
 	input := "test string"
 	for b.Loop() {

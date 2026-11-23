@@ -50,9 +50,9 @@ func TestWriteFormatPanics(t *testing.T) {
 	RunTestCases(t, writeFormatPanicsTestCases())
 }
 
-// Cover the unknown-PC branch of frameForPC: passing pc=0 makes
-// frameForPC call runtime.FuncForPC(pc - 1), which returns nil and
-// forces the "unknown" fallback.
+// TestFrameForPCUnknown covers the unknown-PC branch of frameForPC:
+// passing pc=0 makes frameForPC call runtime.FuncForPC(pc - 1), which
+// returns nil and forces the "unknown" fallback.
 func TestFrameForPCUnknown(t *testing.T) {
 	f := frameForPC(0)
 	AssertEqual(t, "unknown", f.Name(), "unknown PC name")

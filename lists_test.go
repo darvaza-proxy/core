@@ -158,7 +158,7 @@ func TestListForEachBackwardElement(t *testing.T) {
 		}, core.S(3, 2))
 }
 
-// Test cases for ListContains function
+// listContainsTestCase is a test case for the ListContains function.
 type listContainsTestCase struct {
 	name     string
 	values   []int
@@ -166,7 +166,7 @@ type listContainsTestCase struct {
 	expected bool
 }
 
-// newListContainsTestCase creates a new listContainsTestCase
+// newListContainsTestCase returns a new listContainsTestCase.
 func newListContainsTestCase(name string, values []int, target int, expected bool) listContainsTestCase {
 	return listContainsTestCase{
 		name:     name,
@@ -212,13 +212,13 @@ func TestListContains(t *testing.T) {
 	})
 }
 
-// Test cases for ListCopy function
+// listCopyTestCase is a test case for the ListCopy function.
 type listCopyTestCase struct {
 	name   string
 	values []int
 }
 
-// newListCopyTestCase creates a new listCopyTestCase
+// newListCopyTestCase returns a new listCopyTestCase.
 func newListCopyTestCase(name string, values []int) listCopyTestCase {
 	return listCopyTestCase{
 		name:   name,
@@ -262,14 +262,14 @@ func TestListCopy(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test ListCopy with nil input
+// TestListCopyNil tests the ListCopy function with nil input.
 func TestListCopyNil(t *testing.T) {
 	result := core.ListCopy[int](nil)
 	core.AssertMustNotNil(t, result, "ListCopy(nil)")
 	core.AssertEqual(t, 0, result.Len(), "length")
 }
 
-// Test ListContainsFn function
+// TestListContainsFn tests the ListContainsFn function.
 func TestListContainsFn(t *testing.T) {
 	t.Run("custom function", testListContainsFnCustomFunction)
 	t.Run("nil list", testListContainsFnNilList)
@@ -304,7 +304,7 @@ func testListContainsFnNilFunction(t *testing.T) {
 	core.AssertFalse(t, result, "ListContainsFn nil function")
 }
 
-// Test ListCopyFn function
+// TestListCopyFn tests the ListCopyFn function.
 func TestListCopyFn(t *testing.T) {
 	t.Run("transformation function", testListCopyFnTransformation)
 	t.Run("filtering function", testListCopyFnFiltering)
@@ -491,9 +491,9 @@ func newListForEachTypeMismatchTestCase(name string, l *list.List,
 	}
 }
 
-// Cover the type-mismatch branch in ListForEach/Backward: elements whose
-// Value is not of type T are silently skipped (inner closure returns false
-// to continue iteration).
+// TestListForEachTypeMismatch covers the type-mismatch branch of
+// ListForEach and ListForEachBackward: they skip the elements whose Value
+// is not of type T, and go on to the next one.
 func TestListForEachTypeMismatch(t *testing.T) {
 	l := list.New()
 	l.PushBack(1)
@@ -506,9 +506,10 @@ func TestListForEachTypeMismatch(t *testing.T) {
 	})
 }
 
-// ListContains and ListContainsFn walk the list through ListForEach, so
-// they inherit that skip: the type parameter selects which of a mixed
-// list's elements they can match at all.
+// TestListContainsTypeMismatch states that ListContains walks the list
+// through ListForEach, which skips the elements whose Value is not of
+// type T, so the type parameter selects which of a mixed list's elements
+// it can match at all.
 func TestListContainsTypeMismatch(t *testing.T) {
 	l := list.New()
 	l.PushBack(1)
@@ -520,8 +521,9 @@ func TestListContainsTypeMismatch(t *testing.T) {
 	core.AssertTrue(t, core.ListContains(l, "not-an-int"), `ListContains(_, "not-an-int")`)
 }
 
-// ListCopy inherits the skip as well, which drops the elements of
-// another type rather than carrying them over.
+// TestListCopyTypeMismatch states that ListCopy walks the list through
+// ListForEach, which skips the elements whose Value is not of type T, so
+// the copy drops them rather than carrying them over.
 func TestListCopyTypeMismatch(t *testing.T) {
 	l := list.New()
 	l.PushBack(1)
@@ -534,8 +536,9 @@ func TestListCopyTypeMismatch(t *testing.T) {
 	core.AssertEqual(t, 3, l.Len(), "source length")
 }
 
-// ListCopy is documented as shallow, so the copy holds the values the
-// original holds rather than duplicates of them.
+// TestListCopyIsShallow states that ListCopy is shallow, as documented,
+// so the copy holds the values the original holds rather than duplicates
+// of them.
 func TestListCopyIsShallow(t *testing.T) {
 	v := 42
 	orig := list.New()

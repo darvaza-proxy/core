@@ -35,7 +35,7 @@ var (
 
 const emptyString = ""
 
-// Test cases for IsErrorFn function
+// isErrorFnTestCase is a test case for the IsErrorFn function.
 type isErrorFnTestCase struct {
 	checkFn  func(error) bool
 	name     string
@@ -88,7 +88,7 @@ func TestIsErrorFn(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for IsErrorFn2 function
+// isErrorFn2TestCase is a test case for the IsErrorFn2 function.
 type isErrorFn2TestCase struct {
 	checkFn       func(error) (bool, bool)
 	name          string
@@ -168,7 +168,7 @@ func TestIsErrorFn2(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for QuietWrap function
+// quietWrapTestCase is a test case for the QuietWrap function.
 type quietWrapTestCase struct {
 	err      error
 	name     string
@@ -220,7 +220,7 @@ func TestQuietWrap(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for CoalesceError function
+// coalesceErrorTestCase is a test case for the CoalesceError function.
 type coalesceErrorTestCase struct {
 	expected error
 	name     string
@@ -308,7 +308,7 @@ func (nonComparableErrorWithIs) Error() string {
 
 func (nonComparableErrorWithIs) Is(error) bool { return true }
 
-// Test cases for IsError function
+// isErrorTestCase is a test case for the IsError function.
 type isErrorTestCase struct {
 	name     string
 	err      error
@@ -377,7 +377,8 @@ func TestIsError(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test cases for the NewCheckErrorIsIn per-node closure
+// checkErrorIsInTestCase is a test case for the NewCheckErrorIsIn
+// per-node closure.
 type checkErrorIsInTestCase struct {
 	err     error
 	name    string
@@ -458,7 +459,8 @@ func TestNewCheckErrorIsInCopiesTargets(t *testing.T) {
 	core.AssertTrue(t, check(err1), "match")
 }
 
-// Test cases for the NewCheckErrorIsIn2 per-node closure
+// checkErrorIsIn2TestCase is a test case for the NewCheckErrorIsIn2
+// per-node closure.
 type checkErrorIsIn2TestCase struct {
 	err     error
 	name    string
@@ -560,7 +562,8 @@ func TestNewCheckErrorIsIn2Compose(t *testing.T) {
 	core.AssertTrue(t, known, "known")
 }
 
-// Test cases for TemporaryError constructors and methods
+// temporaryErrorTestCase is a test case for the TemporaryError
+// constructors and methods.
 type temporaryErrorTestCase struct {
 	err       error
 	testFunc  func(error) error
@@ -633,7 +636,7 @@ func TestNewTemporaryError(t *testing.T) {
 	core.RunTestCases(t, testCases)
 }
 
-// Test for TemporaryError with nil receiver
+// TestTemporaryErrorNilReceiver tests a nil *TemporaryError.
 func TestTemporaryErrorNilReceiver(t *testing.T) {
 	var tempErr *core.TemporaryError
 
@@ -799,7 +802,8 @@ func assertPermanentAnswers(t *testing.T, pe *core.PermanentError) {
 	core.AssertFalse(t, core.IsTimeout(pe), "IsTimeout")
 }
 
-// Test case for CheckIsTemporary function
+// checkIsTemporaryTestCase is a test case for the CheckIsTemporary
+// function.
 type checkIsTemporaryTestCase struct {
 	err           error
 	name          string
@@ -841,12 +845,12 @@ func checkIsTemporaryTestCases() []checkIsTemporaryTestCase {
 	)
 }
 
-// Test CheckIsTemporary function (0% coverage)
+// TestCheckIsTemporary tests the CheckIsTemporary function.
 func TestCheckIsTemporary(t *testing.T) {
 	core.RunTestCases(t, checkIsTemporaryTestCases())
 }
 
-// Test case for IsTemporary function
+// isTemporaryTestCase is a test case for the IsTemporary function.
 type isTemporaryTestCase struct {
 	err      error
 	name     string
@@ -885,12 +889,12 @@ func isTemporaryTestCases() []isTemporaryTestCase {
 	)
 }
 
-// Test IsTemporary function (0% coverage)
+// TestIsTemporary tests the IsTemporary function.
 func TestIsTemporary(t *testing.T) {
 	core.RunTestCases(t, isTemporaryTestCases())
 }
 
-// Test case for CheckIsTimeout function
+// checkIsTimeoutTestCase is a test case for the CheckIsTimeout function.
 type checkIsTimeoutTestCase struct {
 	err           error
 	name          string
@@ -932,12 +936,12 @@ func checkIsTimeoutTestCases() []checkIsTimeoutTestCase {
 	)
 }
 
-// Test CheckIsTimeout function (0% coverage)
+// TestCheckIsTimeout tests the CheckIsTimeout function.
 func TestCheckIsTimeout(t *testing.T) {
 	core.RunTestCases(t, checkIsTimeoutTestCases())
 }
 
-// Test case for IsTimeout function
+// isTimeoutTestCase is a test case for the IsTimeout function.
 type isTimeoutTestCase struct {
 	err      error
 	name     string
@@ -976,7 +980,7 @@ func isTimeoutTestCases() []isTimeoutTestCase {
 	)
 }
 
-// Test IsTimeout function (0% coverage)
+// TestIsTimeout tests the IsTimeout function.
 func TestIsTimeout(t *testing.T) {
 	core.RunTestCases(t, isTimeoutTestCases())
 }
@@ -989,6 +993,7 @@ func (emptyMessageError) Error() string { return "" }
 
 // Types that implement only one of Unwrap/Errors/IsTemporary/IsTimeout
 // to exercise the non-first branches of the type switches.
+
 type errorsOnlyError struct{ errs []error }
 
 func (*errorsOnlyError) Error() string     { return "errors-only" }
@@ -1059,7 +1064,8 @@ func wrappedErrorTestCases() []wrappedErrorTestCase {
 	)
 }
 
-// Cover WrappedError method behaviour across its main branches.
+// TestWrappedError covers the behaviour of WrappedError's methods across
+// their main branches.
 func TestWrappedError(t *testing.T) {
 	core.RunTestCases(t, wrappedErrorTestCases())
 }
@@ -1114,7 +1120,8 @@ func unwrapBranchesTestCases() []unwrapBranchesTestCase {
 	)
 }
 
-// Test Unwrap(err) hits all three type-switch branches and the default.
+// TestUnwrapBranches tests that Unwrap(err) hits all three type-switch
+// branches and the default.
 func TestUnwrapBranches(t *testing.T) {
 	core.RunTestCases(t, unwrapBranchesTestCases())
 }
@@ -1150,8 +1157,9 @@ func TestUnwrapConcurrent(t *testing.T) {
 	}
 }
 
-// Test ErrInvalid is an alias of the standard sentinel, so errors.Is
-// matches across the boundary and the message text is unchanged.
+// TestErrInvalidAlias tests that ErrInvalid is an alias of the standard
+// sentinel, so errors.Is matches across the boundary and the message text
+// is unchanged.
 func TestErrInvalidAlias(t *testing.T) {
 	core.AssertSame(t, fs.ErrInvalid, core.ErrInvalid, "fs.ErrInvalid identity")
 	core.AssertErrorIs(t, core.ErrInvalid, os.ErrInvalid, "os.ErrInvalid match")
@@ -1159,10 +1167,10 @@ func TestErrInvalidAlias(t *testing.T) {
 	core.AssertEqual(t, "invalid argument", core.ErrInvalid.Error(), "message")
 }
 
-// Test ErrUnsupported is an alias of the standard sentinel, so errors.Is
-// matches across the boundary in both directions. A gap in the code is
-// not an unsupported operation, so ErrNotImplemented and ErrTODO stay
-// out of its chain.
+// TestErrUnsupportedAlias tests that ErrUnsupported is an alias of the
+// standard sentinel, so errors.Is matches across the boundary in both
+// directions. A gap in the code is not an unsupported operation, so
+// ErrNotImplemented and ErrTODO stay out of its chain.
 func TestErrUnsupportedAlias(t *testing.T) {
 	core.AssertSame(t, errors.ErrUnsupported, core.ErrUnsupported, "errors.ErrUnsupported identity")
 	core.AssertErrorIs(t, core.Wrap(errors.ErrUnsupported, "note"), core.ErrUnsupported, "match")
@@ -1172,7 +1180,8 @@ func TestErrUnsupportedAlias(t *testing.T) {
 	core.AssertNotErrorIs(t, core.ErrTODO, core.ErrUnsupported, "ErrTODO apart")
 }
 
-// Test ErrTODO is an ErrNotImplemented, so errors.Is matches it as one.
+// TestErrTODO tests that ErrTODO is an ErrNotImplemented, so errors.Is
+// matches it as one.
 func TestErrTODO(t *testing.T) {
 	core.AssertErrorIs(t, core.ErrTODO, core.ErrNotImplemented, "ErrNotImplemented match")
 }

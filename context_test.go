@@ -387,7 +387,7 @@ func TestWithTimeoutCause(t *testing.T) {
 	t.Run("timeout expiration with cause", testWithTimeoutCauseExpiration)
 }
 
-// Test cases for ContextKey Get function
+// contextKeyGetTestCase is a test case for the ContextKey.Get method.
 type contextKeyGetTestCase struct {
 	ctx           context.Context
 	key           *core.ContextKey[int]
@@ -396,7 +396,7 @@ type contextKeyGetTestCase struct {
 	expectedOK    bool
 }
 
-// newContextKeyGetTestCase creates a new contextKeyGetTestCase
+// newContextKeyGetTestCase returns a new contextKeyGetTestCase.
 func newContextKeyGetTestCase(ctx context.Context, name string, key *core.ContextKey[int],
 	expectedValue int, expectedOk bool) contextKeyGetTestCase {
 	return contextKeyGetTestCase{

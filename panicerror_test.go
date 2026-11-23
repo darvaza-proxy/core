@@ -216,7 +216,7 @@ func (tc newPanicErrorfTestCase) Test(t *testing.T) {
 	core.AssertEqual(t, tc.expected, payload.Error(), "payload message")
 }
 
-// Factory function for newPanicErrorfTestCase
+// newNewPanicErrorfTestCase returns a new newPanicErrorfTestCase.
 func newNewPanicErrorfTestCase(name, format string, args []any, expected string) newPanicErrorfTestCase {
 	return newPanicErrorfTestCase{
 		name:     name,
@@ -615,7 +615,7 @@ func errorLeaves(err error) []error {
 	return leaves
 }
 
-// Factory function for newUnreachableErrorTestCase
+// newNewUnreachableErrorTestCase returns a new newUnreachableErrorTestCase.
 func newNewUnreachableErrorTestCase(name string, err error, note string,
 	wantCause error, wantMsg string) newUnreachableErrorTestCase {
 	return newUnreachableErrorTestCase{
@@ -781,7 +781,8 @@ var panicUnreachablefFromTestCases = []panicUnreachablefFromTestCase{
 		"callPanicUnreachablefFrom"),
 }
 
-// Main test functions that call the helpers
+// Test functions
+
 func TestPanicErrorMethods(t *testing.T) {
 	core.RunTestCases(t, panicErrorMethodsTestCases)
 }
@@ -873,8 +874,8 @@ func TestPanicUnreachableFrom(t *testing.T) {
 	core.RunTestCases(t, panicUnreachableFromTestCases)
 }
 
-// Test that a skip of math.MaxInt raises the error with an empty stack,
-// the skip past the top of any stack.
+// TestPanicUnreachableFromMaxSkip tests that a skip of math.MaxInt, past
+// the top of any stack, raises the error with an empty stack.
 func TestPanicUnreachableFromMaxSkip(t *testing.T) {
 	defer func() {
 		pe := core.AssertMustTypeIs[*core.PanicError](t, recover(), "panic")
@@ -914,8 +915,10 @@ func negativeSkipUnreachableError() error {
 	return core.NewUnreachableError(-1, core.ErrSentinelForTest, "note")
 }
 
-// NewUnreachableError calls deeper once per arm, so the note-less arm
-// needs a caller of its own; without it a revert there goes unnoticed.
+// negativeSkipUnreachableErrorNoNote calls NewUnreachableError with a
+// negative skip and no note. NewUnreachableError calls deeper once per
+// arm, so the note-less arm needs a caller of its own, or its call goes
+// untested.
 func negativeSkipUnreachableErrorNoNote() error {
 	return core.NewUnreachableError(-1, core.ErrSentinelForTest, "")
 }

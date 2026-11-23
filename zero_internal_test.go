@@ -282,7 +282,8 @@ func isNilTypedInterfaceTestCases() []isNilTestCase {
 	)
 }
 
-// Test IsNil with typed nil in interface
+// TestIsNilTypedInterface tests the IsNil function with a typed nil in an
+// interface.
 func TestIsNilTypedInterface(t *testing.T) {
 	RunTestCases(t, isNilTypedInterfaceTestCases())
 }
@@ -631,7 +632,8 @@ func isSameInterfaceReflectValueTestCases() []isSameTestCase {
 	)
 }
 
-// Test reflect.Values with Kind() == reflect.Interface
+// TestIsSameInterfaceReflectValues tests the IsSame function with
+// reflect.Values whose Kind() is reflect.Interface.
 func TestIsSameInterfaceReflectValues(t *testing.T) {
 	RunTestCases(t, isSameInterfaceReflectValueTestCases())
 }

@@ -39,8 +39,9 @@ func TestHere(t *testing.T) {
 	}
 }
 
-// Test that Here allocates no more than the frame it returns, and
-// resolves its one program counter without allocating anything else.
+// TestHereAllocs tests that Here allocates no more than the frame it
+// returns, and resolves its one program counter without allocating
+// anything else.
 func TestHereAllocs(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() { core.Here() })
 	core.AssertTrue(t, allocs <= 1, "at most one allocation, got %v", allocs)
@@ -174,7 +175,7 @@ func analyzeFrame(analysis *stackAnalysis, frame core.Frame, position int, expec
 	}
 }
 
-// Test case for Frame.SplitName method
+// frameSplitNameTestCase is a test case for the Frame.SplitName method.
 type frameSplitNameTestCase struct {
 	name             string
 	frame            *core.Frame
@@ -212,7 +213,7 @@ func TestFrameSplitName(t *testing.T) {
 	core.RunTestCases(t, frameSplitNameTestCases())
 }
 
-// Test case for Frame.Name method
+// frameNameTestCase is a test case for the Frame.Name method.
 type frameNameTestCase struct {
 	name     string
 	frame    *core.Frame
@@ -246,7 +247,7 @@ func TestFrameName(t *testing.T) {
 	core.RunTestCases(t, frameNameTestCases())
 }
 
-// Test case for Frame.PkgName method
+// framePkgNameTestCase is a test case for the Frame.PkgName method.
 type framePkgNameTestCase struct {
 	name     string
 	frame    *core.Frame
@@ -279,12 +280,12 @@ func framePkgNameTestCases() []framePkgNameTestCase {
 	}
 }
 
-// Test Frame.PkgName method (0% coverage)
+// TestFramePkgName tests the Frame.PkgName method.
 func TestFramePkgName(t *testing.T) {
 	core.RunTestCases(t, framePkgNameTestCases())
 }
 
-// Test Frame.File method (0% coverage)
+// TestFrameFile tests the Frame.File method.
 func TestFrameFile(t *testing.T) {
 	frame := core.Here()
 	file := frame.File()
@@ -301,7 +302,7 @@ func TestFrameFile(t *testing.T) {
 	core.AssertEqual(t, "/path/to/file.go", testFrame.File(), "frame file path")
 }
 
-// Test case for Frame.PkgFile method
+// framePkgFileTestCase is a test case for the Frame.PkgFile method.
 type framePkgFileTestCase struct {
 	name     string
 	expected string
@@ -324,7 +325,7 @@ func newFramePkgFileTestCase(name string, frame core.Frame, expected string) fra
 	}
 }
 
-// Test Frame.PkgFile method
+// TestFramePkgFile tests the Frame.PkgFile method.
 func TestFramePkgFile(t *testing.T) {
 	tests := []framePkgFileTestCase{
 		newFramePkgFileTestCase(
@@ -372,7 +373,7 @@ func TestFramePkgFile(t *testing.T) {
 	core.RunTestCases(t, tests)
 }
 
-// Test Frame.Line method (0% coverage)
+// TestFrameLine tests the Frame.Line method.
 func TestFrameLine(t *testing.T) {
 	frame := core.Here()
 	line := frame.Line()
@@ -389,7 +390,7 @@ func TestFrameLine(t *testing.T) {
 	core.AssertEqual(t, 42, testFrame.Line(), "frame line number")
 }
 
-// Test case for Frame.FileLine method
+// frameFileLineTestCase is a test case for the Frame.FileLine method.
 type frameFileLineTestCase struct {
 	name     string
 	expected string
@@ -421,12 +422,13 @@ func frameFileLineTestCases() []frameFileLineTestCase {
 	)
 }
 
-// Test Frame.FileLine method (0% coverage)
+// TestFrameFileLine tests the Frame.FileLine method.
 func TestFrameFileLine(t *testing.T) {
 	core.RunTestCases(t, frameFileLineTestCases())
 }
 
-// Test case for Frame.String method (implements fmt.Stringer)
+// frameStringTestCase is a test case for the Frame.String method, which
+// implements fmt.Stringer.
 type frameStringTestCase struct {
 	name     string
 	frame    *core.Frame
@@ -462,7 +464,7 @@ func TestFrameString(t *testing.T) {
 	core.RunTestCases(t, frameStringTestCases())
 }
 
-// Test case for Frame.Format method
+// frameFormatTestCase is a test case for the Frame.Format method.
 type frameFormatTestCase struct {
 	name     string
 	frame    *core.Frame
@@ -515,7 +517,7 @@ func frameFormatTestCases() []frameFormatTestCase {
 	)
 }
 
-// Test Frame.Format method and helper functions (0% coverage)
+// TestFrameFormat tests the Frame.Format method and its helper functions.
 func TestFrameFormat(t *testing.T) {
 	core.RunTestCases(t, frameFormatTestCases())
 }
@@ -588,9 +590,10 @@ func capturedFrameFormatTestCases(frame *core.Frame, file string,
 	)
 }
 
-// Test Frame.Format against a captured frame. The expectations are built
-// from what runtime.Caller reports for the same call site, so the
-// preconditions state that StackFrame agrees with it on file and line.
+// TestCapturedFrameFormat tests the Frame.Format method against a
+// captured frame. The expectations are built from what runtime.Caller
+// reports for the same call site, so the preconditions state that
+// StackFrame agrees with it on file and line.
 func TestCapturedFrameFormat(t *testing.T) {
 	frame, file, line := capturedFrame(t)
 
@@ -698,9 +701,9 @@ func capturedLineTestCases() []capturedLineTestCase {
 	)
 }
 
-// Test that a captured frame reports the line of its call, where the
-// address the call returns to sits on a later line, and where the
-// function it calls is inlined into it.
+// TestCapturedLine tests that a captured frame reports the line of its
+// call both when the address the call returns to sits on a later line
+// and when the function it calls is inlined into it.
 func TestCapturedLine(t *testing.T) {
 	core.RunTestCases(t, capturedLineTestCases())
 }
@@ -778,12 +781,13 @@ func stackFormatTestCases() []stackFormatTestCase {
 	)
 }
 
-// Test Stack.Format method (0% coverage)
+// TestStackFormat tests the Stack.Format method.
 func TestStackFormat(t *testing.T) {
 	core.RunTestCases(t, stackFormatTestCases())
 }
 
-// Test case for Stack.String method (implements fmt.Stringer)
+// stackStringTestCase is a test case for the Stack.String method, which
+// implements fmt.Stringer.
 type stackStringTestCase struct {
 	name     string
 	expected string
@@ -822,7 +826,7 @@ func TestStackString(t *testing.T) {
 	core.RunTestCases(t, stackStringTestCases())
 }
 
-// Test case for formatLine function
+// formatLineTestCase is a test case for the Frame.formatLine method.
 type formatLineTestCase struct {
 	name     string
 	frame    *core.Frame
@@ -853,26 +857,28 @@ func formatLineTestCases() []formatLineTestCase {
 	)
 }
 
-// Test formatLine function directly (0% coverage)
+// TestFormatLineMethod tests the Frame.formatLine method, through the
+// %d verb.
 func TestFormatLineMethod(t *testing.T) {
 	core.RunTestCases(t, formatLineTestCases())
 }
 
-// Cover the early-return branch of StackFrame when skip exceeds depth.
+// TestStackFrameSkipExceeds covers StackFrame with a skip past the top of
+// the stack, where it returns nil.
 func TestStackFrameSkipExceeds(t *testing.T) {
 	core.AssertNil(t, core.StackFrame(10000), "StackFrame returns nil when skip > depth")
 }
 
-// Cover the same branch through StackTrace, which yields an empty Stack
-// rather than a nil Frame. Statement coverage cannot show this one: the
-// arm it takes holds no statements.
+// TestStackTraceSkipExceeds covers StackTrace with a skip past the top of
+// the stack, where it returns an empty Stack. Statement coverage cannot
+// show this one: the arm it takes holds no statements.
 func TestStackTraceSkipExceeds(t *testing.T) {
 	core.AssertEqual(t, 0, len(core.StackTrace(10000)), "stack length")
 }
 
-// Cover the negative-skip guard, which rejects rather than clamping to zero.
-// Without it the buffer is sliced from a negative index, so the assertion
-// that matters is that the call returns at all.
+// TestStackFrameNegativeSkip covers the negative-skip guard, which
+// rejects a negative skip rather than clamping it to zero, so StackFrame
+// returns nil.
 func TestStackFrameNegativeSkip(t *testing.T) {
 	var frame *core.Frame
 
@@ -887,9 +893,11 @@ func TestStackTraceNegativeSkip(t *testing.T) {
 	core.AssertEqual(t, 0, len(stack), "stack length")
 }
 
-// StackTrace documents a capture limited to MaxDepth frames, counted after
-// the skip. Recurse past it so the buffer, rather than the stack, decides
-// the length.
+// stackTraceMaxDepthTestCase is a test case for the StackTrace function
+// at its MaxDepth limit. StackTrace documents a capture limited to
+// MaxDepth frames, counted after the skip. Its Test captures from
+// MaxDepth recursive calls deep, so the buffer, rather than the stack,
+// decides the length.
 type stackTraceMaxDepthTestCase struct {
 	name string
 	skip int
@@ -920,8 +928,9 @@ func deepestStackTrace(depth, skip int) core.Stack {
 	return core.StackTrace(skip)
 }
 
-// StackFrame reaches a caller MaxDepth levels up when the stack is deep
-// enough: the skip is counted before the capture, not out of it.
+// TestStackFrameMaxDepth states that StackFrame reaches a caller MaxDepth
+// levels up when the stack is deep enough: the skip is not capped at
+// MaxDepth.
 func TestStackFrameMaxDepth(t *testing.T) {
 	frame := deepestStackFrame(core.MaxDepth+1, core.MaxDepth)
 	core.AssertMustNotNil(t, frame, "frame")

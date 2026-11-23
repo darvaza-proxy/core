@@ -26,7 +26,7 @@ type waitGroupGoTestCase struct {
 	name    string
 }
 
-// Factory function for waitGroupGoTestCase
+// newWaitGroupGoTestCase returns a new waitGroupGoTestCase.
 func newWaitGroupGoTestCase(name string, fn func() error, wantErr error) waitGroupGoTestCase {
 	return waitGroupGoTestCase{
 		fn:      fn,
@@ -68,8 +68,9 @@ func TestWaitGroupGo(t *testing.T) {
 	core.RunTestCases(t, waitGroupGoTestCases())
 }
 
-// A worker that panics is reported as a *PanicError carrying what it
-// panicked with and the stack it was caught on.
+// TestWaitGroupGoPanic states that a worker that panics is reported as a
+// *PanicError carrying what it panicked with and the stack it was caught
+// on.
 func TestWaitGroupGoPanic(t *testing.T) {
 	var wg core.WaitGroup
 	wg.Go(func() error {
@@ -95,7 +96,7 @@ type waitGroupGoCatchTestCase struct {
 	name    string
 }
 
-// Factory function for waitGroupGoCatchTestCase
+// newWaitGroupGoCatchTestCase returns a new waitGroupGoCatchTestCase.
 func newWaitGroupGoCatchTestCase(name string, fn func() error, catch func(error) error,
 	wantErr error) waitGroupGoCatchTestCase {
 	return waitGroupGoCatchTestCase{
@@ -156,8 +157,9 @@ func TestWaitGroupGoCatch(t *testing.T) {
 	core.RunTestCases(t, waitGroupGoCatchTestCases())
 }
 
-// A catch function that panics is reported the same way as a worker
-// that does, in place of the error it was handed.
+// TestWaitGroupGoCatchPanic states that a catch function that panics is
+// reported the same way as a worker that does, in place of the error it
+// was handed.
 func TestWaitGroupGoCatchPanic(t *testing.T) {
 	workerErr := errors.New("worker error")
 
@@ -187,7 +189,7 @@ type waitGroupOnErrorTestCase struct {
 	workers        []func() error
 }
 
-// Factory function for waitGroupOnErrorTestCase
+// newWaitGroupOnErrorTestCase returns a new waitGroupOnErrorTestCase.
 func newWaitGroupOnErrorTestCase(name string, workers []func() error,
 	onErrorHandler func(error) error, wantErr error) waitGroupOnErrorTestCase {
 	return waitGroupOnErrorTestCase{
@@ -313,10 +315,10 @@ func TestWaitGroupConcurrency(t *testing.T) {
 	core.AssertEqual(t, expected, counter, "counter value")
 }
 
-// The first error stored survives: the workers failing after it, however
-// many at once and whatever their type, do not replace it. The first
-// worker runs to Wait on its own so that which error is first is not
-// left to timing.
+// TestWaitGroupFirstErrorWins states that the first error stored
+// survives: the workers failing after it, however many at once and
+// whatever their type, do not replace it. The first worker runs to Wait
+// on its own so that which error is first is not left to timing.
 func TestWaitGroupFirstErrorWins(t *testing.T) {
 	first := errors.New("first")
 	later := errors.New("later")

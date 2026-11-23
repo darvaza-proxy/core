@@ -11,7 +11,7 @@ import (
 // Compile-time verification that addrPortTestCase implements TestCase
 var _ core.TestCase = addrPortTestCase{}
 
-// Test cases for AddrPort
+// addrPortTestCase is a test case for the AddrPort function.
 type addrPortTestCase struct {
 	name   string
 	input  any
@@ -69,6 +69,7 @@ var addrPortTestCases = []addrPortTestCase{
 }
 
 // Types implementing various interfaces
+
 type addrPortProvider struct {
 	ap netip.AddrPort
 }
@@ -116,7 +117,8 @@ func TestAddrPort(t *testing.T) {
 	core.RunTestCases(t, addrPortTestCases)
 }
 
-// Test edge cases and interface interactions
+// TestAddrPortInterfaceChaining tests edge cases and interface
+// interactions of the AddrPort function.
 func TestAddrPortInterfaceChaining(t *testing.T) {
 	t.Run("recursive interface resolution", testRecursiveInterfaceResolution)
 	t.Run("nil from interface methods", testNilFromInterfaceMethods)
@@ -147,6 +149,7 @@ func testNilFromInterfaceMethods(t *testing.T) {
 }
 
 // Test with real network connection types (mock)
+
 type mockConn struct {
 	remote net.Addr
 }
@@ -167,7 +170,8 @@ func TestAddrPortWithMockConnection(t *testing.T) {
 	core.AssertEqual(t, want, got, "address")
 }
 
-// Test with IPv4 addresses using To4()
+// TestAddrPortIPv4Handling tests the AddrPort function with an IPv4
+// address in the 4-byte form that To4 returns.
 func TestAddrPortIPv4Handling(t *testing.T) {
 	// Test with explicit IPv4
 	ipv4 := net.ParseIP("192.168.1.1").To4()
@@ -182,6 +186,7 @@ func TestAddrPortIPv4Handling(t *testing.T) {
 }
 
 // Benchmarks
+
 func BenchmarkAddrPortDirect(b *testing.B) {
 	ap := netip.MustParseAddrPort("192.168.1.1:8080")
 	for b.Loop() {
