@@ -2,15 +2,21 @@ package core_test
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"math/big"
 	"net"
 	"os"
 	"sync"
 	"syscall"
 	"testing"
+	"time"
 
 	"darvaza.org/core"
 )
@@ -1027,6 +1033,90 @@ func (e *tlsPermanentError) Error() string { return e.err.Error() }
 func (e *tlsPermanentError) Unwrap() error { return e.err }
 func (e *tlsPermanentError) Timeout() bool { return e.err.Timeout() }
 func (*tlsPermanentError) Temporary() bool { return false }
+
+// tlsTestTimeout bounds the TLS handshake newTLSPipe runs.
+const tlsTestTimeout = 5 * time.Second
+
+// newTLSWriteDeadlineError returns what a write past its deadline gets
+// from a crypto/tls connection: the deadline error, in crypto/tls's
+// permanentError.
+func newTLSWriteDeadlineError(t *testing.T) error {
+	t.Helper()
+	client := newTLSPipe(t)
+	core.AssertMustNoError(t,
+		client.SetWriteDeadline(time.Now().Add(-time.Second)), "write deadline")
+
+	_, err := client.Write([]byte("x"))
+	core.AssertMustErrorIs(t, err, os.ErrDeadlineExceeded, "write")
+	return err
+}
+
+// newTLSPipe completes a TLS handshake over a net.Pipe and returns its
+// client end. The test's clean-up closes both ends.
+func newTLSPipe(t *testing.T) *tls.Conn {
+	t.Helper()
+	clientConfig, serverConfig := newTLSTestConfigs(t)
+	c, s := net.Pipe()
+	t.Cleanup(func() {
+		_ = c.Close()
+		_ = s.Close()
+	})
+
+	deadline := time.Now().Add(tlsTestTimeout)
+	core.AssertMustNoError(t, c.SetDeadline(deadline), "client deadline")
+	core.AssertMustNoError(t, s.SetDeadline(deadline), "server deadline")
+
+	client, server := tls.Client(c, clientConfig), tls.Server(s, serverConfig)
+	done := make(chan error, 1)
+	go func() { done <- server.Handshake() }()
+	core.AssertMustNoError(t, client.Handshake(), "client handshake")
+	core.AssertMustNoError(t, <-done, "server handshake")
+	return client
+}
+
+// newTLSTestConfigs returns a client and a server configuration for
+// TLS 1.3, the server presenting a self-signed certificate for
+// example.com that the client trusts. The server sends no session
+// tickets, which would block its handshake on a net.Pipe until the
+// client read them.
+func newTLSTestConfigs(t *testing.T) (client, server *tls.Config) {
+	t.Helper()
+	const name = "example.com"
+
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	core.AssertMustNoError(t, err, "key")
+
+	now := time.Now()
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		DNSNames:     []string{name},
+		NotBefore:    now.Add(-time.Hour),
+		NotAfter:     now.Add(time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, pub, key)
+	core.AssertMustNoError(t, err, "certificate")
+	cert, err := x509.ParseCertificate(der)
+	core.AssertMustNoError(t, err, "parsed certificate")
+
+	roots := x509.NewCertPool()
+	roots.AddCert(cert)
+	client = &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: roots, ServerName: name}
+	server = &tls.Config{
+		MinVersion:             tls.VersionTLS13,
+		Certificates:           []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}},
+		SessionTicketsDisabled: true,
+	}
+	return client, server
+}
+
+// TestTLSWriteDeadlineAnswers tests the IsTemporary and IsTimeout
+// functions with the error a crypto/tls connection returns for a write
+// past its deadline.
+func TestTLSWriteDeadlineAnswers(t *testing.T) {
+	err := newTLSWriteDeadlineError(t)
+	core.AssertFalse(t, core.IsTemporary(err), "IsTemporary")
+	core.AssertTrue(t, core.IsTimeout(err), "IsTimeout")
+}
 
 // stdErrorAnswersTestCase is a test case for the IsTemporary and
 // IsTimeout functions with an error the standard library returns, bare
