@@ -127,7 +127,7 @@ func JoinHostPort(host, port string) (string, error) {
 // does not parse, and the error names the host and port joined as
 // passed.
 func doJoinHostPort(host, port string) (string, error) {
-	s, ok := canonicalPort(port)
+	s, _, ok := canonicalPort(port)
 	if !ok {
 		// bad port
 		return "", addrErr(joinHostPortUnsafe(host, port), "invalid port")
@@ -168,8 +168,15 @@ func doJoinHostPort(host, port string) (string, error) {
 //   - SplitHostPort("invalid host") → error
 //   - SplitHostPort("example.com:99999") → error (port out of range)
 func SplitHostPort(hostPort string) (host, port string, err error) {
-	_, _, host, port, err = doSplitHostPort(hostPort)
-	return host, port, err
+	hp, err := checkHostPort(hostPort)
+	if err != nil {
+		// refused
+		return "", "", err
+	}
+
+	_, host = hp.Host()
+	port, _ = hp.Port()
+	return host, port, nil
 }
 
 // SplitHostPortASCII splits and validates as SplitHostPort does, and
@@ -182,8 +189,15 @@ func SplitHostPort(hostPort string) (host, port string, err error) {
 //   - SplitHostPortASCII("[::1]:443") → ("::1", "443", nil)
 //   - SplitHostPortASCII("invalid host") → error
 func SplitHostPortASCII(hostPort string) (host, port string, err error) {
-	_, host, _, port, err = doSplitHostPort(hostPort)
-	return host, port, err
+	hp, err := checkHostPort(hostPort)
+	if err != nil {
+		// refused
+		return "", "", err
+	}
+
+	host, _ = hp.Host()
+	port, _ = hp.Port()
+	return host, port, nil
 }
 
 // SplitAddrPortASCII splits and validates as SplitHostPort does, and
@@ -204,40 +218,16 @@ func SplitHostPortASCII(hostPort string) (host, port string, err error) {
 //
 //revive:disable-next-line:function-result-limit // the address and the host, beside the port
 func SplitAddrPortASCII(addrPort string) (addr netip.Addr, host, port string, err error) {
-	addr, host, _, port, err = doSplitHostPort(addrPort)
-	return addr, host, port, err
-}
-
-// doSplitHostPort splits and validates a host and port for
-// SplitHostPort, SplitHostPortASCII and SplitAddrPortASCII. It returns
-// the host as validHostForms does, nothing for a port alone, and the
-// port in canonical decimal form.
-//
-//revive:disable-next-line:function-result-limit // the host in its forms, beside the port
-func doSplitHostPort(hostPort string) (addr netip.Addr, ascii, unicode, port string, err error) {
-	var ok bool
-
-	// a failed parse returns neither host nor port
-	host, port, err := parseHostPort(hostPort)
-	if port != "" {
-		// canonicalPort returns no port for a bad one
-		port, ok = canonicalPort(port)
-		if !ok {
-			// bad port, leaving no host to check
-			host, err = "", addrErr(hostPort, "invalid port")
-		}
+	hp, err := checkHostPort(addrPort)
+	if err != nil {
+		// refused
+		return netip.Addr{}, "", "", err
 	}
 
-	if host != "" {
-		// validHostForms returns nothing for a bad host
-		addr, ascii, unicode, ok = validHostForms(host)
-		if !ok {
-			// bad host
-			port, err = "", addrErr(hostPort, "invalid address")
-		}
-	}
-
-	return addr, ascii, unicode, port, err
+	addr, _ = hp.Addr()
+	host, _ = hp.Host()
+	port, _ = hp.Port()
+	return addr, host, port, nil
 }
 
 // SplitAddrPort splits a string containing an IP address and an optional port,
@@ -263,29 +253,139 @@ func doSplitHostPort(hostPort string) (addr netip.Addr, ascii, unicode, port str
 //   - SplitAddrPort("invalid") → error
 //   - SplitAddrPort("192.168.1.1:99999") → error (port out of range)
 func SplitAddrPort(addrPort string) (addr netip.Addr, port uint16, err error) {
-	var ok bool
-
-	// a failed parse returns neither host nor port
-	host, sPort, err := parseHostPort(addrPort)
-	if sPort != "" {
-		// parsePort returns 0 for a bad port
-		port, err = parsePort(sPort)
-		if err != nil {
-			// bad port, leaving no address to check
-			host, err = "", addrErr(addrPort, "invalid port")
-		}
+	hp, err := checkHostPort(addrPort)
+	if err != nil {
+		// refused
+		return netip.Addr{}, 0, err
 	}
 
-	if host != "" {
-		// validAddr returns the zero netip.Addr for a bad address
-		addr, ok = validAddr(host)
-		if !ok {
-			// bad address
-			port, err = 0, addrErr(addrPort, "invalid address")
-		}
+	addr, ok := hp.Addr()
+	switch {
+	case ok:
+		// IP address
+	case hp.IsName():
+		// name, not an address
+		return netip.Addr{}, 0, addrErr(addrPort, "invalid address")
+	default:
+		// port alone
 	}
 
-	return addr, port, err
+	port, _ = hp.PortNumber()
+	return addr, port, nil
+}
+
+// hostPortParts is a host and port as setHost and setPort fill them in.
+type hostPortParts struct {
+	addr       netip.Addr // IP address, or the zero netip.Addr
+	host       string     // host as written, brackets removed
+	ascii      string     // name in ASCII, empty for an IP address
+	unicode    string     // name in Unicode, empty for an IP address
+	port       string     // port in canonical decimal form, empty for none
+	portNumber uint16     // port as a number, 0 for none
+}
+
+// IsName reports whether the host is a name rather than an IP address.
+func (p *hostPortParts) IsName() bool {
+	return !p.addr.IsValid() && p.host != ""
+}
+
+// Host returns the host in ASCII and in Unicode: an IP address's
+// canonical text as both, a name's two forms, or nothing for a port
+// alone.
+func (p *hostPortParts) Host() (ascii, unicode string) {
+	if p.addr.IsValid() {
+		// IP address, in its canonical text
+		s := p.addr.String()
+		return s, s
+	}
+
+	// name, or nothing for a port alone
+	return p.ascii, p.unicode
+}
+
+// Addr returns the IP address and true, or the zero netip.Addr and
+// false for a name or a port alone.
+func (p *hostPortParts) Addr() (netip.Addr, bool) {
+	return p.addr, p.addr.IsValid()
+}
+
+// Port returns the port in canonical decimal form and true, or nothing
+// and false where the parts hold none.
+func (p *hostPortParts) Port() (string, bool) {
+	return p.port, p.port != ""
+}
+
+// PortNumber returns the port as a number and true, or 0 and false
+// where the parts hold none.
+func (p *hostPortParts) PortNumber() (uint16, bool) {
+	return p.portNumber, p.port != ""
+}
+
+// setHost checks a host through mapValidHostForms, and fills in the host
+// as written, with the address where it is an IP address, or a host
+// UTS 46 maps into one, and with the forms mapValidHostForms returns
+// where it is a name. It reports false for a host mapValidHostForms
+// refuses, an empty one among them, and leaves the parts as they were.
+func (p *hostPortParts) setHost(host string) bool {
+	addr, ascii, unicode, ok := mapValidHostForms(host)
+	if !ok {
+		// bad host
+		return false
+	}
+
+	p.addr, p.host, p.ascii, p.unicode = addr, host, ascii, unicode
+	return true
+}
+
+// setPort checks a port through canonicalPort, and fills it in, in
+// canonical decimal form and as a number. It reports false for a port
+// canonicalPort refuses, an empty one among them, and leaves the parts
+// as they were.
+func (p *hostPortParts) setPort(port string) bool {
+	s, n, ok := canonicalPort(port)
+	if !ok {
+		// bad port
+		return false
+	}
+
+	p.port, p.portNumber = s, n
+	return true
+}
+
+// setHostPort reads a host and port through parseHostPort, and fills
+// them in through setHost and setPort, the host first, skipping either
+// where the input carries none. A refused input comes back as an error
+// naming it, and the parts are then to be thrown away.
+func (p *hostPortParts) setHostPort(hostPort string) error {
+	// a failed parse returns the error alone
+	host, port, err := parseHostPort(hostPort)
+	switch {
+	case err != nil:
+		// bad syntax
+		return err
+	case host != "" && !p.setHost(host):
+		// bad host
+		return addrErr(hostPort, "invalid address")
+	case port != "" && !p.setPort(port):
+		// bad port
+		return addrErr(hostPort, "invalid port")
+	default:
+		// host and port checked, either possibly empty
+		return nil
+	}
+}
+
+// checkHostPort returns a host and port as setHostPort fills them in. A
+// refused input comes back as the zero hostPortParts and an error naming
+// it.
+func checkHostPort(hostPort string) (hp hostPortParts, err error) {
+	err = hp.setHostPort(hostPort)
+	if err != nil {
+		// refused
+		return hostPortParts{}, err
+	}
+
+	return hp, nil
 }
 
 func splitLastRune(r rune, s string) (before, after string, found bool) {
@@ -311,21 +411,21 @@ func formatPort(n uint16) string {
 }
 
 // canonicalPort validates a port string and returns it in canonical
-// decimal form. The text comes back as given, or written again where it
-// starts with a '0' and is longer than one digit, so a spelling such as
-// "0080" comes back as "80".
-func canonicalPort(s string) (string, bool) {
+// decimal form, and as a number. The text comes back as given, or
+// written again where it starts with a '0' and is longer than one
+// digit, so a spelling such as "0080" comes back as "80".
+func canonicalPort(s string) (string, uint16, bool) {
 	n, err := parsePort(s)
 	switch {
 	case err != nil:
 		// bad port
-		return "", false
+		return "", 0, false
 	case len(s) > 1 && s[0] == '0':
 		// leading zeros
-		return formatPort(n), true
+		return formatPort(n), n, true
 	default:
 		// canonical as given
-		return s, true
+		return s, n, true
 	}
 }
 
@@ -400,13 +500,6 @@ func validNameForms(name string) (ascii, unicode string, ok bool) {
 		}
 		return name, unicode, true
 	}
-}
-
-// validAddr parses a host as an IP address, or as the IP address
-// UTS 46 maps it into.
-func validAddr(s string) (netip.Addr, bool) {
-	addr, _, _ := mapHost(s)
-	return addr, addr.IsValid()
 }
 
 // mapHost reads a host as an IP address, or maps it through UTS 46 and
