@@ -103,37 +103,13 @@ func doMakeHostPort(host, port string, defaultPort uint16) (string, bool) {
 //   - JoinHostPort("invalid host", "80") → error
 //   - JoinHostPort("example.com", "99999") → error (port out of range)
 func JoinHostPort(host, port string) (string, error) {
-	if host == "" && port != "" {
-		// port alone
-		return doJoinHostPort("", port)
+	hp, err := checkJoinHostPort(host, port)
+	if err != nil {
+		// refused
+		return "", err
 	}
 
-	s, ok := validHost(host)
-	switch {
-	case !ok:
-		// bad host
-		return "", addrErr(host, "invalid host")
-	case port == "":
-		// portless host
-		return s, nil
-	default:
-		// good host
-		return doJoinHostPort(s, port)
-	}
-}
-
-// doJoinHostPort joins a cleaned host without brackets, or an empty one, and
-// a port, the port in canonical decimal form. It refuses a port that
-// does not parse, and the error names the host and port joined as
-// passed.
-func doJoinHostPort(host, port string) (string, error) {
-	s, _, ok := canonicalPort(port)
-	if !ok {
-		// bad port
-		return "", addrErr(joinHostPortUnsafe(host, port), "invalid port")
-	}
-
-	return joinHostPortUnsafe(host, s), nil
+	return hp.String(), nil
 }
 
 // SplitHostPort is like net.SplitHostPort but doesn't fail if the
@@ -321,6 +297,28 @@ func (p *hostPortParts) PortNumber() (uint16, bool) {
 	return p.portNumber, p.port != ""
 }
 
+// String returns the host joined to the port, either possibly empty: an
+// IP address in its canonical text, through netip.AddrPort where a port
+// follows, and a name in Unicode.
+func (p *hostPortParts) String() string {
+	switch {
+	case !p.addr.IsValid():
+		if p.port == "" {
+			// name alone
+			return p.unicode
+		}
+
+		// name and port, or a port alone
+		return p.unicode + ":" + p.port
+	case p.port == "":
+		// IP address alone
+		return p.addr.String()
+	default:
+		// IP address and port
+		return netip.AddrPortFrom(p.addr, p.portNumber).String()
+	}
+}
+
 // setHost checks a host through mapValidHostForms, and fills in the host
 // as written, with the address where it is an IP address, or a host
 // UTS 46 maps into one, and with the forms mapValidHostForms returns
@@ -388,6 +386,34 @@ func checkHostPort(hostPort string) (hp hostPortParts, err error) {
 	return hp, nil
 }
 
+// checkJoinHostPort returns a host and port as setHost and setPort fill
+// them in, skipping the host where it is empty and a port follows, and
+// the port where it is empty. The host is read through parseHost first.
+// A refused host or port comes back as the zero hostPortParts and an
+// error naming it alone, a port as ":port".
+func checkJoinHostPort(host, port string) (hp hostPortParts, err error) {
+	switch {
+	case host != "":
+		s, ok := parseHost(host)
+		if !ok || !hp.setHost(s) {
+			// bad host
+			return hostPortParts{}, addrErr(host, "invalid host")
+		}
+	case port == "":
+		// empty host and port
+		return hostPortParts{}, addrErr(host, "invalid host")
+	default:
+		// port alone
+	}
+
+	if port != "" && !hp.setPort(port) {
+		// bad port
+		return hostPortParts{}, addrErr(":"+port, "invalid port")
+	}
+
+	return hp, nil
+}
+
 func splitLastRune(r rune, s string) (before, after string, found bool) {
 	i := strings.LastIndexFunc(s, func(v rune) bool {
 		return r == v
@@ -427,31 +453,6 @@ func canonicalPort(s string) (string, uint16, bool) {
 		// canonical as given
 		return s, n, true
 	}
-}
-
-// validHost validates a host as an IP address or a name, and returns it
-// cleaned: an IP address in its canonical text, a name mapped through
-// UTS 46 and in Unicode. A name the mapping turns into an IP address
-// comes back as that address.
-func validHost(s string) (string, bool) {
-	_, _, unicode, ok := validHostForms(s)
-	return unicode, ok
-}
-
-// validHostForms validates a host as mapValidHostForms does, and
-// returns it in its forms. An IP address comes back with its canonical
-// text as both ascii and unicode. A name comes back as
-// mapValidHostForms returns it.
-//
-//revive:disable-next-line:function-result-limit // the host in its forms
-func validHostForms(s string) (addr netip.Addr, ascii, unicode string, ok bool) {
-	addr, ascii, unicode, ok = mapValidHostForms(s)
-	if addr.IsValid() {
-		// IP address, in its canonical text
-		ascii = addr.String()
-		unicode = ascii
-	}
-	return addr, ascii, unicode, ok
 }
 
 // mapValidHostForms maps a host as mapHost does, and validates it as an

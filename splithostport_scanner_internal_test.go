@@ -5,7 +5,10 @@ import (
 	"testing"
 )
 
-var _ TestCase = parseHostPortTestCase{}
+var (
+	_ TestCase = parseHostPortTestCase{}
+	_ TestCase = parseHostTestCase{}
+)
 
 type parseHostPortTestCase struct {
 	name     string
@@ -90,4 +93,85 @@ func parseHostPortTestCases() []parseHostPortTestCase {
 
 func TestParseHostPort(t *testing.T) {
 	RunTestCases(t, parseHostPortTestCases())
+}
+
+type parseHostTestCase struct {
+	name     string
+	host     string
+	rejected bool
+}
+
+func (tc parseHostTestCase) Name() string {
+	return tc.name
+}
+
+func (tc parseHostTestCase) Test(t *testing.T) {
+	host, ok := parseHost(tc.host)
+
+	if tc.rejected {
+		// A rejection returns no host.
+		AssertFalse(t, ok, "ok")
+		AssertEqual(t, "", host, "host")
+		return
+	}
+
+	// An accepted host comes back as given.
+	AssertTrue(t, ok, "ok")
+	AssertEqual(t, tc.host, host, "host")
+}
+
+// newParseHostTestCase declares a host parseHost accepts.
+func newParseHostTestCase(name, host string) parseHostTestCase {
+	return parseHostTestCase{
+		name: name,
+		host: MustNotZeroForTest(host),
+	}
+}
+
+// newParseHostTestCaseRejected declares a host parseHost rejects.
+func newParseHostTestCaseRejected(name, host string) parseHostTestCase {
+	return parseHostTestCase{
+		name:     name,
+		host:     host,
+		rejected: true,
+	}
+}
+
+func parseHostTestCases() []parseHostTestCase {
+	return S(
+		// A host comes back unchecked.
+		newParseHostTestCase("name", "name"),
+		newParseHostTestCase("IPv4", "192.0.2.1"),
+		newParseHostTestCase("IPv6", "::1"),
+		newParseHostTestCase("space", "invalid host"),
+		// An IPv6 address without brackets is read whole, its last group
+		// included.
+		newParseHostTestCase("IPv6 trailing group", "::1:80"),
+
+		// The runes UTS 46 maps into ':' are no separators to the parser,
+		// which leaves them in the host.
+		newParseHostTestCase("full-width IPv6", "：：１"),
+		newParseHostTestCase("full-width colon and port", "name：80"),
+
+		// Brackets and a port belong to a host:port string, not to a
+		// host.
+		newParseHostTestCaseRejected("bracketed IPv6", "[::1]"),
+		newParseHostTestCaseRejected("bracketed IPv6 and port", "[::1]:80"),
+		newParseHostTestCaseRejected("bracketed name and port", "[name]:80"),
+		newParseHostTestCaseRejected("name and port", "name:80"),
+		newParseHostTestCaseRejected("name and word port", "name:port"),
+		newParseHostTestCaseRejected("port only", ":80"),
+
+		// The parser rejects broken syntax and an empty host.
+		newParseHostTestCaseRejected("name empty port", "name:"),
+		newParseHostTestCaseRejected("bracketed empty port", "[::1]:"),
+		newParseHostTestCaseRejected("unclosed brackets", "[::1"),
+		newParseHostTestCaseRejected("empty brackets", "[]"),
+		newParseHostTestCaseRejected("bracketed trailing character", "[::1]x"),
+		newParseHostTestCaseRejected("empty", ""),
+	)
+}
+
+func TestParseHost(t *testing.T) {
+	RunTestCases(t, parseHostTestCases())
 }

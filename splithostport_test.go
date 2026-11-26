@@ -845,6 +845,10 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 		newJoinHostPortTestCase("non-canonical IPv6 with port", "2001:DB8:0::1", "80", "[2001:db8::1]:80"),
 		newJoinHostPortTestCase("non-canonical IPv6 no port", "2001:DB8:0::1", "", "2001:db8::1"),
 		newJoinHostPortTestCase("IPv6 zone", "fe80::1%eth0", "80", "[fe80::1%eth0]:80"),
+		newJoinHostPortTestCase("IPv4 with port", "192.0.2.1", "80", "192.0.2.1:80"),
+		newJoinHostPortTestCase("IPv4 no port", "192.0.2.1", "", "192.0.2.1"),
+		newJoinHostPortTestCase("unspecified IPv4 short", "0", "80", "0.0.0.0:80"),
+		newJoinHostPortTestCase("IPv4-mapped IPv6 with port", "::ffff:192.0.2.1", "80", "[::ffff:192.0.2.1]:80"),
 
 		// A name joins cleaned, the port in canonical form.
 		newJoinHostPortTestCase("name with port", "example.com", "443", "example.com:443"),
@@ -857,6 +861,7 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 		// A name UTS 46 maps into an IP address joins as that address,
 		// an IPv6 one bracketed when a port follows it.
 		newJoinHostPortTestCase("full-width IPv6 with port", "：：１", "80", "[::1]:80"),
+		newJoinHostPortTestCase("full-width IPv6 zone", "fe80::１%eth0", "80", "[fe80::1%eth0]:80"),
 
 		// An empty host joins as a port alone.
 		newJoinHostPortTestCase("port only", "", "8080", ":8080"),
@@ -868,15 +873,20 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 		newJoinHostPortTestCaseRejected("empty host and port", "", "", ""),
 		newJoinHostPortTestCaseRejected("space", "invalid host", "8080", "invalid host"),
 		newJoinHostPortTestCaseRejected("space and word port", "invalid host", "invalid", "invalid host"),
-		// Brackets belong to a host:port string, and a host carrying
-		// them fails as both an IP and a name.
+		// Brackets and a port belong to a host:port string, not to a
+		// host.
 		newJoinHostPortTestCaseRejected("bracketed IPv6 host", "[::1]", "8080", "[::1]"),
+		newJoinHostPortTestCaseRejected("name and port as the host", "example.com:80", "443", "example.com:80"),
+		newJoinHostPortTestCaseRejected("IPv4 and port as the host", "192.0.2.1:80", "443", "192.0.2.1:80"),
+		newJoinHostPortTestCaseRejected("bracketed IPv6 and port as the host", "[::1]:80", "443", "[::1]:80"),
+		newJoinHostPortTestCaseRejected("port as the host", ":80", "443", ":80"),
+		newJoinHostPortTestCaseRejected("missing port in the host", "example.com:", "443", "example.com:"),
 
-		// A rejected port is named with the host in its cleaned form.
-		newJoinHostPortTestCaseRejected("negative port", "example.com", "-1", "example.com:-1"),
-		newJoinHostPortTestCaseRejected("port 65536", "example.com", "65536", "example.com:65536"),
-		newJoinHostPortTestCaseRejected("word port mixed case", "Example.com", "invalid", "example.com:invalid"),
-		newJoinHostPortTestCaseRejected("word port IPv6", "::1", "invalid", "[::1]:invalid"),
+		// A rejected port is named alone, as a port alone is written.
+		newJoinHostPortTestCaseRejected("negative port", "example.com", "-1", ":-1"),
+		newJoinHostPortTestCaseRejected("port 65536", "example.com", "65536", ":65536"),
+		newJoinHostPortTestCaseRejected("word port mixed case", "Example.com", "invalid", ":invalid"),
+		newJoinHostPortTestCaseRejected("word port IPv6", "::1", "invalid", ":invalid"),
 		newJoinHostPortTestCaseRejected("word port no host", "", "invalid", ":invalid"),
 	)
 }

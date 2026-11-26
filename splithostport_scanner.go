@@ -68,3 +68,26 @@ func parseHostPortBracketed(hostPort string) (host, port string, err error) {
 
 	return host, port, err
 }
+
+// parseHost reads a host without a port through parseHostPort, and
+// returns it. It reports false, with no host, for brackets, broken
+// syntax and a port.
+func parseHost(s string) (host string, ok bool) {
+	if strings.HasPrefix(s, "[") {
+		// [host] [host]:port
+		return "", false
+	}
+
+	host, port, err := parseHostPort(s)
+	switch {
+	case err != nil:
+		// "" host:
+		return "", false
+	case port != "":
+		// host:port :port
+		return "", false
+	default:
+		// host
+		return host, true
+	}
+}
