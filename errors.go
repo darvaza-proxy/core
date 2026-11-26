@@ -547,7 +547,7 @@ func isStandardWrapper(err error) bool {
 // The function examines the error in the following priority order:
 //   - Temporary() bool interface (legacy net.Error style)
 //   - IsTemporary() bool interface (modern style)
-//   - Falls back to CheckIsTimeout for timeout-based temporary errors
+//   - Falls back to CheckIsTimeout, where a timeout counts as temporary
 //
 // Returns:
 //   - is: true if the error indicates a temporary condition
@@ -557,7 +557,8 @@ func isStandardWrapper(err error) bool {
 // For nil errors, returns (false, true) indicating definitively not temporary.
 // A false from *url.Error or *net.OpError, which answer from the errors
 // they wrap, gives (false, false).
-// For errors with no recognized interface, returns result from CheckIsTimeout.
+// For errors with neither method, returns (true, true) for a timeout and
+// (false, false) otherwise, leaving IsTemporary to check the errors they wrap.
 func CheckIsTemporary(err error) (is, known bool) {
 	switch e := err.(type) {
 	case nil:
@@ -572,7 +573,11 @@ func CheckIsTemporary(err error) (is, known bool) {
 	}:
 		return e.IsTemporary(), true
 	default:
-		return CheckIsTimeout(err)
+		if is, _ := CheckIsTimeout(err); is {
+			return true, true
+		}
+		// not known to be a timeout, which says nothing about being temporary
+		return false, false
 	}
 }
 
@@ -584,7 +589,8 @@ func CheckIsTemporary(err error) (is, known bool) {
 //   - Following both Unwrap() error and Unwrap() []error patterns
 //   - Detecting legacy net.Error.Temporary() implementations
 //   - Detecting modern IsTemporary() bool implementations
-//   - Detecting timeout errors (which are also considered temporary)
+//   - Counting a timeout as temporary for an error with neither
+//     Temporary nor IsTemporary
 //
 // Returns true when the walk finds an error that reports itself
 // temporary. A known false from CheckIsTemporary for an error ends the

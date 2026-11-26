@@ -1026,6 +1026,8 @@ func checkIsTemporaryTestCases() []checkIsTemporaryTestCase {
 			newPathError("read", os.ErrDeadlineExceeded), true, true),
 		newCheckIsTemporaryTestCase("not a timeout, without Temporary or IsTemporary",
 			newPathError("open", syscall.ENOENT), false, false),
+		newCheckIsTemporaryTestCase("Timeout false, without Temporary or IsTemporary",
+			newNotTimeoutError(tempErr), false, false),
 		newCheckIsTemporaryTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), false, true),
 		newCheckIsTemporaryTestCase("OpError with Temporary false",
@@ -1079,6 +1081,10 @@ func isTemporaryTestCases() []isTemporaryTestCase {
 		newIsTemporaryTestCase("regular error", regularErr, false),
 		newIsTemporaryTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), false),
+		newIsTemporaryTestCase("temporary error in Timeout false",
+			newNotTimeoutError(tempErr), true),
+		newIsTemporaryTestCase("timeout in Timeout false",
+			newNotTimeoutError(&isTimeoutOnlyError{}), true),
 		newIsTemporaryTestCase("temporary error joined after a permanent one",
 			errors.Join(permanentErr, tempErr), true),
 		newIsTemporaryTestCase("temporary error joined before a permanent one",
@@ -1185,6 +1191,8 @@ func isTimeoutTestCases() []isTimeoutTestCase {
 		newIsTimeoutTestCase("regular error", regularErr, false),
 		newIsTimeoutTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), true),
+		newIsTimeoutTestCase("timeout in Timeout false",
+			newNotTimeoutError(&isTimeoutOnlyError{}), false),
 		newIsTimeoutTestCase("timeout error joined after a permanent one",
 			errors.Join(permanentErr, timeoutErr), true),
 		newIsTimeoutTestCase("timeout error joined before a permanent one",
@@ -1214,6 +1222,19 @@ func (e *tlsPermanentError) Error() string { return e.err.Error() }
 func (e *tlsPermanentError) Unwrap() error { return e.err }
 func (e *tlsPermanentError) Timeout() bool { return e.err.Timeout() }
 func (*tlsPermanentError) Temporary() bool { return false }
+
+// notTimeoutError answers Timeout false and has neither Temporary nor
+// IsTemporary, while Unwrap passes through to the error it wraps.
+type notTimeoutError struct{ err error }
+
+// newNotTimeoutError wraps err in a notTimeoutError.
+func newNotTimeoutError(err error) error {
+	return &notTimeoutError{err: err}
+}
+
+func (e *notTimeoutError) Error() string { return e.err.Error() }
+func (e *notTimeoutError) Unwrap() error { return e.err }
+func (*notTimeoutError) Timeout() bool   { return false }
 
 // tlsTestTimeout bounds the TLS handshake newTLSPipe runs.
 const tlsTestTimeout = 5 * time.Second

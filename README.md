@@ -490,7 +490,8 @@ Special error types for network-style temporary and timeout conditions:
   `Temporary()` or `IsTemporary()` methods, without unwrapping chain, returns
   (is, known) tuple. A false from `*url.Error` or `*net.OpError`, which
   answer from the errors they wrap, gives no answer. Falls back to
-  `CheckIsTimeout`.
+  `CheckIsTimeout`, where a timeout counts as temporary and anything else
+  gives no answer.
 * `IsTimeout(err)` - walk the error chain via `CheckIsTimeout` for an error
   that reports itself a timeout; a known false from `CheckIsTimeout` for an
   error ends the walk down its own chain, while the errors beside it are
