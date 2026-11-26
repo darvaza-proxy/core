@@ -349,9 +349,10 @@ func checkIsErrorFnLayer(check func(error) bool, e error) bool {
 // certain answer from the check function, testing the errors
 // themselves before descending into their unwrapped layers.
 // As opposed to IsErrorFn, IsErrorFn2 will stop when it has certainty
-// of a false result.
+// of a false result. A nil check function, or no errors besides nil
+// ones, gives a certain false.
 func IsErrorFn2(check func(error) (bool, bool), errs ...error) (is, known bool) {
-	if check == nil || len(errs) == 0 {
+	if check == nil {
 		return false, true
 	} else if is, known := checkIsErrorFn2Shallow(check, errs); known {
 		return is, true
@@ -365,14 +366,22 @@ func IsErrorFn2(check func(error) (bool, bool), errs ...error) (is, known bool) 
 
 // checkIsErrorFn2Shallow tests the errors themselves against the
 // check function, without unwrapping, stopping at the first known
-// answer.
+// answer. With no error to check, nil ones aside, it gives a certain
+// false.
 func checkIsErrorFn2Shallow(check func(error) (bool, bool), errs []error) (is, known bool) {
+	var checked bool
 	for _, e := range errs {
 		if e != nil {
+			checked = true
 			if is, known = check(e); known {
 				return is, true
 			}
 		}
+	}
+
+	if !checked {
+		// no error to check: a certain false
+		return false, true
 	}
 
 	// unknown
@@ -397,13 +406,14 @@ func checkIsErrorFn2Unwrapped(check func(error) (bool, bool), errs []error) (is,
 }
 
 // checkIsErrorFn2Layer tests the layer e wraps, recursing via IsErrorFn2.
-// An empty layer gives no answer.
+// An empty layer, or one of nil errors alone, gives no answer, where
+// IsErrorFn2 would give it a certain false.
 func checkIsErrorFn2Layer(check func(error) (bool, bool), e error) (is, known bool) {
 	errs, one := doUnwrap(e)
 	switch {
 	case one != nil:
 		return IsErrorFn2(check, one)
-	case len(errs) == 0:
+	case CoalesceError(errs...) == nil:
 		// unknown
 		return false, false
 	default:

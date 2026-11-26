@@ -172,6 +172,9 @@ func TestIsErrorFn2(t *testing.T) {
 			true, true, &singleUnwrapError{}, wrappedErr),
 		newIsErrorFn2TestCase("past a layer of nil errors, unknown for others", isTestErrOrUnknown,
 			true, true, wrapsNilErr, wrappedErr),
+		newIsErrorFn2TestCase("nil error", isTestErr, false, true, nil),
+		newIsErrorFn2TestCase("nil errors", isTestErr, false, true, nil, nil),
+		newIsErrorFn2TestCase("layer of nil errors", isTestErr, false, false, wrapsNilErr),
 	}
 
 	core.RunTestCases(t, testCases)
