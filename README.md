@@ -102,7 +102,8 @@ they do with a missing port:
 | `JoinHostPort(host, port)` | the host and port apart | left out |
 | `MakeHostPort(hostPort, defaultPort)` | one string; port 0 is refused | `defaultPort`, left out when 0 |
 
-`MakeHostPort` turns a configured address into one to advertise.
+`MakeHostPort` turns a configured address into one to advertise. It drops
+the zone of an IPv6 address, which names an interface of this host.
 
 ### Interface Functions
 

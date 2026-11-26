@@ -15,7 +15,8 @@ const hostLabelChars = "abcdefghijklmnopqrstuvwxyz0123456789_-"
 // filling in the default port when the input names none. The other side
 // splits it with SplitHostPort. The host comes back cleaned, an IPv6
 // address bracketed when a port follows it, and the port in canonical
-// decimal form. Port 0 in the input, in any spelling, leaves the port
+// decimal form. An IPv6 address loses its zone, which names an interface
+// of this host. Port 0 in the input, in any spelling, leaves the port
 // to be picked when a listener binds, a value MakeHostPort has no way
 // to fill, so the input is refused, and the error names it as given.
 //
@@ -24,51 +25,19 @@ const hostLabelChars = "abcdefghijklmnopqrstuvwxyz0123456789_-"
 //   - MakeHostPort("localhost:9000", 8080) → "localhost:9000"
 //   - MakeHostPort("192.168.1.1", 80) → "192.168.1.1:80"
 //   - MakeHostPort("::1", 443) → "[::1]:443"
+//   - MakeHostPort("[fe80::1%eth0]:443", 0) → "[fe80::1]:443"
 //   - MakeHostPort("example.com", 0) → "example.com"
 //   - MakeHostPort("example.com:0080", 0) → "example.com:80"
 //   - MakeHostPort("example.com:0", 80) → error (port 0 invalid)
 //   - MakeHostPort("example.com:00", 80) → error (port 0 invalid)
 func MakeHostPort(hostPort string, defaultPort uint16) (string, error) {
-	host, port, err := SplitHostPort(hostPort)
+	hp, err := checkMakeHostPort(hostPort, defaultPort)
 	if err != nil {
 		// bad input
 		return "", err
 	}
 
-	// port is either valid or empty
-	// host is either a valid hostname or a valid IP address, cleaned,
-	// or empty for a port alone
-
-	s, ok := doMakeHostPort(host, port, defaultPort)
-	if !ok {
-		// port 0 in any spelling
-		return "", addrErr(hostPort, "invalid port")
-	}
-
-	return s, nil
-}
-
-// doMakeHostPort joins a cleaned host without brackets, or an empty one, and
-// its port, the port in canonical decimal form, using defaultPort when
-// port is empty, and returns the host alone when both are unset. It
-// reports false for a port that does not parse, or parses to 0.
-func doMakeHostPort(host, port string, defaultPort uint16) (string, bool) {
-	switch {
-	case port != "":
-		n, err := parsePort(port)
-		if err != nil || n == 0 {
-			// bad port, or 0 in any spelling
-			return "", false
-		}
-		port = formatPort(n)
-	case defaultPort != 0:
-		// default port
-		port = formatPort(defaultPort)
-	default:
-		// neither port nor default, portless
-	}
-
-	return joinHostPortUnsafe(host, port), true
+	return hp.String(), nil
 }
 
 // JoinHostPort is like the standard net.JoinHostPort, but
@@ -350,6 +319,20 @@ func (p *hostPortParts) setPort(port string) bool {
 	return true
 }
 
+// fillPort fills in a port given as a number, in canonical decimal form
+// and as the number, where the parts hold no port. It leaves the parts
+// as they were for 0, and where a port is already filled in.
+func (p *hostPortParts) fillPort(n uint16) {
+	if p.port == "" && n != 0 {
+		p.port, p.portNumber = formatPort(n), n
+	}
+}
+
+// clearZone removes the zone from the address, where it has one.
+func (p *hostPortParts) clearZone() {
+	p.addr = p.addr.WithZone("")
+}
+
 // setHostPort reads a host and port through parseHostPort, and fills
 // them in through setHost and setPort, the host first, skipping either
 // where the input carries none. A refused input comes back as an error
@@ -411,6 +394,31 @@ func checkJoinHostPort(host, port string) (hp hostPortParts, err error) {
 		return hostPortParts{}, addrErr(":"+port, "invalid port")
 	}
 
+	return hp, nil
+}
+
+// checkMakeHostPort returns a host and port as setHostPort fills them
+// in, with defaultPort filled in through fillPort, and the address
+// without its zone. Port 0 in the input and any input setHostPort
+// refuses come back as the zero hostPortParts and an error naming the
+// input.
+func checkMakeHostPort(hostPort string, defaultPort uint16) (hp hostPortParts, err error) {
+	err = hp.setHostPort(hostPort)
+	switch {
+	case err != nil:
+		// refused
+		return hostPortParts{}, err
+	case hp.port == "0":
+		// port 0 in any spelling, written canonical by setPort
+		return hostPortParts{}, addrErr(hostPort, "invalid port")
+	default:
+		// port checked, or none
+		hp.fillPort(defaultPort)
+	}
+
+	// a zone names an interface of this host, nothing the other side
+	// can use
+	hp.clearZone()
 	return hp, nil
 }
 
@@ -622,17 +630,6 @@ func isNumericLabel(s string) bool {
 // lastLabel returns the label after the last dot of a name.
 func lastLabel(s string) string {
 	return s[strings.LastIndexByte(s, '.')+1:]
-}
-
-// joinHostPortUnsafe joins a host and a port without validating either.
-// It returns the host alone when the port is empty, and otherwise joins
-// them through net.JoinHostPort.
-func joinHostPortUnsafe(host, port string) string {
-	if port == "" {
-		// portless
-		return host
-	}
-	return net.JoinHostPort(host, port)
 }
 
 func addrErr(addr, why string) error {

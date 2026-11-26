@@ -716,7 +716,9 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		newMakeHostPortTestCase("unspecified IPv4 short", "0", 80, "0.0.0.0:80"),
 		newMakeHostPortTestCase("IPv6 bracketed no port", "[::1]", 0, "::1"),
 		newMakeHostPortTestCase("IPv6 without brackets default port", "::1", 8080, "[::1]:8080"),
-		newMakeHostPortTestCase("IPv6 zone", "[fe80::1%eth0]:80", 0, "[fe80::1%eth0]:80"),
+		// An IPv6 address comes back without its zone.
+		newMakeHostPortTestCase("IPv6 zone", "[fe80::1%eth0]:80", 0, "[fe80::1]:80"),
+		newMakeHostPortTestCase("IPv6 zone no port", "fe80::1%eth0", 0, "fe80::1"),
 		// A port alone comes back with no host.
 		newMakeHostPortTestCase("port only", ":6060", 0, ":6060"),
 
@@ -732,6 +734,7 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		// A name UTS 46 maps into an IP address comes back as that
 		// address.
 		newMakeHostPortTestCase("ideographic full stops IPv4", "１２７。０。０。１", 80, "127.0.0.1:80"),
+		newMakeHostPortTestCase("full-width IPv6 zone", "[fe80::１%eth0]:80", 0, "[fe80::1]:80"),
 
 		// What SplitHostPort rejects, MakeHostPort rejects.
 		newMakeHostPortTestCaseRejected("empty input", "", 8080),
@@ -744,8 +747,7 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		// With no default, port 0 is still rejected, where
 		// "example.com" alone comes back portless.
 		newMakeHostPortTestCaseRejected("port 0 without default", "example.com:0", 0),
-		// Port 0 is judged after the split has cleaned the host and the
-		// port, and the error names the input.
+		// The error names the input as given, not as cleaned.
 		newMakeHostPortTestCaseRejected("port 0 cleaned name", "Example.com:0", 8080),
 		newMakeHostPortTestCaseRejected("port 0 no host", ":0", 8080),
 	)
