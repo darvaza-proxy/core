@@ -56,58 +56,53 @@ Generic type constraints for use with Go generics:
 * `GetNetIPAddresses()` - get IP addresses as `net.IP`.
 * `GetStringIPAddresses()` - get IP addresses as strings.
 * `AddrFromNetIP(ip)` - convert `net.IP` to `netip.Addr`.
+* `AddrPort(v)` - get the `netip.AddrPort` a value holds: a
+  `netip.AddrPort` or a pointer to one, a `*net.TCPAddr` or `*net.UDPAddr`
+  with an IPv4 address unmapped, or a value whose `AddrPort()`, `Addr()` or
+  `RemoteAddr()` method leads to one. Returns false for anything else, or
+  for an invalid address.
 * `ParseAddr(s)` - parse string to `netip.Addr`.
 * `ParseNetIP(s)` - parse string to `net.IP`.
 
 ### Host/Port Functions
 
-Where the standard library only splits and joins, the functions below also
-validate and clean. A host is an IP address or a name, case-folded as
-[UTS 46][uts46] maps it, whose ASCII form is an [RFC 1123][rfc1123] host name,
-`_` allowed, within the lengths of [RFC 1035][rfc1035]. A name the mapping
-turns into an IP address is taken as that address, and any other name whose
-last label is a number is refused. A port is in the range 0-65535. Port 0 is
-accepted everywhere but in `MakeHostPort`'s input, where it leaves the port to
-be picked when a listener binds, a value `MakeHostPort` has no way to fill.
+The functions below split a host and port written as one string, or join
+them into one. Unlike the standard library's functions, they also validate
+and clean them:
 
-`SplitHostPort`, `JoinHostPort` and `MakeHostPort` return the host as
-canonical IP text or a Unicode name, and the port in canonical decimal form, so
-`0080` comes back as `80`. `SplitHostPortASCII` returns the name in its ASCII
-form instead. `SplitAddrPortASCII` returns the host as `SplitHostPortASCII`
-does, and an IP address as a `netip.Addr` too. `SplitAddrPort` refuses a name,
-and returns the address as a `netip.Addr` with the port as a `uint16`. A port
-alone, `:6060`, splits with no host, and an empty host joins with a port as
-`:6060` again.
+* A host is an IP address or a name.
+  * An IP address is written in its canonical form, an IPv6 address in
+    brackets when a port follows it, `[::1]:443`.
+  * A name is mapped and case-folded by [UTS 46][uts46]. Its ASCII form,
+    punycode for a label outside ASCII, must be an [RFC 1123][rfc1123] host
+    name within the lengths of [RFC 1035][rfc1035], with `_` allowed.
+  * A name the mapping turns into an IP address is taken as that address.
+    Any other name whose last label is a number is refused.
+* A port is a number from 0 to 65535, written in canonical decimal form,
+  `0080` as `80`.
+* Either part can be missing, the host only when a port is given. A split
+  returns a missing part as `""`, the zero `netip.Addr` or port `0`, and a
+  join leaves a missing host out.
+* The error for a refused input is a `*net.AddrError`.
 
-#### Parsing and Splitting
+The splits differ in what they return:
 
-* `SplitHostPort(hostPort)` - enhanced version of `net.SplitHostPort` that
-  accepts portless strings and validates both host and port, returning
-  them cleaned. Supports IPv6 addresses, international domain names, and
-  descriptive error messages.
-* `SplitHostPortASCII(hostPort)` - splits and validates as `SplitHostPort`
-  does, and returns a name in its ASCII form, punycode for a label
-  outside ASCII, for a caller that needs the name in ASCII rather than as
-  a person reads it.
-* `SplitAddrPortASCII(addrPort)` - splits and validates as
-  `SplitHostPortASCII` does, returning the host as it does, and an IP
-  address as a `netip.Addr` too, for a caller that needs the address as
-  a value rather than as text to parse again.
-* `SplitAddrPort(addrPort)` - splits IP address and optional port into
-  `netip.Addr` and `uint16`. Validates address format and port range
-  (0-65535); the port is 0 when the string carries none.
-* `AddrPort(v)` - extracts `netip.AddrPort` from various network types
-  (`*net.TCPAddr`, `*net.UDPAddr`, etc.), returns `(AddrPort, bool)`.
+| Function | Host | Port |
+| --- | --- | --- |
+| `SplitHostPort(hostPort)` | `string`, a name in Unicode | `string` |
+| `SplitHostPortASCII(hostPort)` | `string`, a name in ASCII | `string` |
+| `SplitAddrPortASCII(addrPort)` | `netip.Addr`, zero for a name; `string`, a name in ASCII | `string` |
+| `SplitAddrPort(addrPort)` | `netip.Addr`; a name is refused | `uint16` |
 
-#### Joining and Construction
+The joins write a name in Unicode, and differ in what they take and what
+they do with a missing port:
 
-* `JoinHostPort(host, port)` - enhanced version of `net.JoinHostPort` that
-  validates inputs, joins the port in canonical form, and returns a
-  portless host when port is empty. Properly handles IPv6 bracketing and
-  international domain names.
-* `MakeHostPort(hostPort, defaultPort)` - constructs validated host:port
-  string from input with optional default port. Rejects port 0 in input
-  in any spelling, supports portless output when default is 0.
+| Function | Takes | Missing port |
+| --- | --- | --- |
+| `JoinHostPort(host, port)` | the host and port apart | left out |
+| `MakeHostPort(hostPort, defaultPort)` | one string; port 0 is refused | `defaultPort`, left out when 0 |
+
+`MakeHostPort` turns a configured address into one to advertise.
 
 ### Interface Functions
 
