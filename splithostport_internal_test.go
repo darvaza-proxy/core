@@ -9,6 +9,7 @@ import (
 // Compile-time verification that test case types implement TestCase interface
 var (
 	_ TestCase = isNumericLabelTestCase{}
+	_ TestCase = setHostTestCase{}
 	_ TestCase = splitLastRuneTestCase{}
 )
 
@@ -73,6 +74,81 @@ func TestAddrErr(t *testing.T) {
 	got := AssertMustErrorAs[*net.AddrError](t, err, "addrErr")
 	AssertEqual(t, "invalid.address", got.Addr, "Addr")
 	AssertEqual(t, "test error", got.Err, "Err")
+}
+
+type setHostTestCase struct {
+	name     string
+	host     string
+	zone     string
+	addr     string
+	rejected bool
+}
+
+func (tc setHostTestCase) Name() string {
+	return tc.name
+}
+
+func (tc setHostTestCase) Test(t *testing.T) {
+	var hp hostPortParts
+	AssertMustTrue(t, hp.setPort("80"), "port")
+	before := hp
+
+	ok := hp.setHost(tc.host, tc.zone)
+
+	if tc.rejected {
+		// A rejection leaves the parts as they were.
+		AssertFalse(t, ok, "ok")
+		AssertEqual(t, before, hp, "parts")
+		return
+	}
+
+	AssertTrue(t, ok, "ok")
+	addr, isAddr := hp.Addr()
+	AssertTrue(t, isAddr, "is address")
+	AssertEqual(t, tc.addr, addr.String(), "address")
+}
+
+// newSetHostTestCase declares an IP address, and any zone, setHost
+// accepts, by the address it fills in, the zone put on it.
+func newSetHostTestCase(name, host, zone, addr string) setHostTestCase {
+	return setHostTestCase{
+		name: name,
+		host: MustNotZeroForTest(host),
+		zone: zone,
+		addr: MustNotZeroForTest(addr),
+	}
+}
+
+// newSetHostTestCaseRejected declares a host and zone setHost rejects.
+func newSetHostTestCaseRejected(name, host, zone string) setHostTestCase {
+	return setHostTestCase{
+		name:     name,
+		host:     host,
+		zone:     zone,
+		addr:     "",
+		rejected: true,
+	}
+}
+
+func setHostTestCases() []setHostTestCase {
+	return S(
+		// The zone given goes on the address, as written.
+		newSetHostTestCase("IPv6", "::1", "", "::1"),
+		newSetHostTestCase("IPv6 zone", "fe80::1", "ETH0", "fe80::1%ETH0"),
+		newSetHostTestCase("full-width IPv6 zone", "fe80::１", "ETH0", "fe80::1%ETH0"),
+
+		// A host whose address carries a zone of its own is rejected,
+		// whatever the mapping read it from, and whether or not a zone
+		// is given.
+		newSetHostTestCaseRejected("zone in the host", "fe80::1%eth0", ""),
+		newSetHostTestCaseRejected("full-width percent zone in the host", "fe80::1％eth0", ""),
+		newSetHostTestCaseRejected("small percent zone in the host", "fe80::1﹪eth0", ""),
+		newSetHostTestCaseRejected("zone in the host and a zone", "fe80::1％a", "b"),
+	)
+}
+
+func TestSetHost(t *testing.T) {
+	RunTestCases(t, setHostTestCases())
 }
 
 type splitLastRuneTestCase struct {

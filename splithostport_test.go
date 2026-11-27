@@ -100,6 +100,34 @@ func splitAddrPortTestCases() []splitAddrPortTestCase {
 		newSplitAddrPortTestCase("ideographic full stops IPv4", "１２７。０。０。１:80", "127.0.0.1", 80),
 		newSplitAddrPortTestCase("full-width IPv6", "：：１", "::1", 0),
 
+		// A rune UTS 46 maps into ':' separates a port after the ']' as
+		// ':' does.
+		newSplitAddrPortTestCase("full-width colon port", "[::1]：80", "::1", 80),
+
+		// A zone comes back as written, case included, where the address
+		// before it goes through UTS 46, and '％' and '﹪' separate it as
+		// '%' does.
+		newSplitAddrPortTestCase("full-width IPv6 zone", "[fe80::１%ETH0]:80", "fe80::1%ETH0", 80),
+		newSplitAddrPortTestCase("full-width percent zone", "[fe80::1％ETH0]:80", "fe80::1%ETH0", 80),
+		newSplitAddrPortTestCase("small percent zone", "[fe80::1﹪ETH0]:80", "fe80::1%ETH0", 80),
+		newSplitAddrPortTestCase("IPv6 zone without brackets", "fe80::１%ETH0", "fe80::1%ETH0", 0),
+		newSplitAddrPortTestCase("IPv4-mapped IPv6 zone", "[::ffff:192.0.2.1%eth0]:80", "::ffff:192.0.2.1%eth0", 80),
+		// A zone may be an interface's index, or hold a '.', as the name
+		// of a Linux VLAN interface does.
+		newSplitAddrPortTestCase("numeric zone", "[fe80::1%14]:80", "fe80::1%14", 80),
+		newSplitAddrPortTestCase("dotted zone without brackets", "fe80::1%eth0.100", "fe80::1%eth0.100", 0),
+
+		// A zone after anything but an IPv6 address is rejected.
+		newSplitAddrPortTestCaseRejected("zone after IPv4", "192.0.2.1%eth0:80"),
+		newSplitAddrPortTestCaseRejected("zone after a name", "name%eth0:80"),
+		// A zone holds no bracket, colon, zone separator or NUL.
+		newSplitAddrPortTestCaseRejected("zone with a ']'", "fe80::1%a]"),
+		newSplitAddrPortTestCaseRejected("zone with a '['", "[fe80::1%a[b]:80"),
+		newSplitAddrPortTestCaseRejected("zone with a ':'", "[fe80::1%a:b]:80"),
+		newSplitAddrPortTestCaseRejected("zone with a ':' without brackets", "fe80::1%a:b"),
+		newSplitAddrPortTestCaseRejected("zone with a zone separator", "[fe80::1%a%b]:80"),
+		newSplitAddrPortTestCaseRejected("zone with a NUL", "[fe80::1%a\x00b]:80"),
+
 		// A port that is not a number is rejected.
 		newSplitAddrPortTestCaseRejected("bracketed IPv6 word port", "[::1]:port"),
 		newSplitAddrPortTestCaseRejected("bracketed IPv6 empty port", "[::1]:"),
@@ -267,11 +295,36 @@ func splitHostPortTestCases() []splitHostPortTestCase {
 		// An IPv6 address without brackets is read whole, its last group
 		// included, so a port needs the brackets.
 		newSplitHostPortTestCase("IPv6 trailing group", "::1:8080", "::1:8080", ""),
+		// The runes UTS 46 maps into ':' count as ':' do, so these too
+		// are read whole.
+		newSplitHostPortTestCase("full-width IPv6 trailing group", "：：１:8080", "::1:8080", ""),
+		newSplitHostPortTestCase("small colon IPv6", "fe80:﹕1", "fe80::1", ""),
+		newSplitHostPortTestCase("vertical colon IPv6", "fe80︓:1", "fe80::1", ""),
+		// One separates a port where ':' does: as the only colon, or
+		// after the ']'.
+		newSplitHostPortTestCase("full-width colon port", "example.com：80", "example.com", "80"),
+		newSplitHostPortTestCase("bracketed small colon port", "[::1]﹕80", "::1", "80"),
 		newSplitHostPortTestCase("bracketed IPv6 no port", "[::1]", "::1", ""),
 		newSplitHostPortTestCase("bracketed IPv6 and port", "[::1]:1234", "::1", "1234"),
 		newSplitHostPortTestCase("non-canonical IPv6", "[2001:DB8:0::1]:80", "2001:db8::1", "80"),
 		newSplitHostPortTestCase("IPv6 zone", "[fe80::1%eth0]:80", "fe80::1%eth0", "80"),
 		newSplitHostPortTestCase("unspecified IPv6", "[::]:6060", "::", "6060"),
+
+		// A zone comes back as written, case included, where the address
+		// before it goes through UTS 46, and '％' and '﹪' separate it as
+		// '%' does.
+		newSplitHostPortTestCase("IPv6 zone in capitals", "[fe80::1%ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortTestCase("full-width IPv6 zone", "[fe80::１%ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortTestCase("full-width percent zone", "[fe80::1％ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortTestCase("small percent zone", "[fe80::1﹪ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortTestCase("IPv6 zone without brackets", "fe80::１%ETH0", "fe80::1%ETH0", ""),
+		newSplitHostPortTestCase("bracketed IPv6 zone no port", "[fe80::1%ETH0]", "fe80::1%ETH0", ""),
+		newSplitHostPortTestCase("IPv4-mapped IPv6 zone", "[::ffff:192.0.2.1%eth0]:80", "::ffff:192.0.2.1%eth0", "80"),
+		// A zone may be an interface's index, or hold a '.', as the name
+		// of a Linux VLAN interface does.
+		newSplitHostPortTestCase("numeric zone", "[fe80::1%14]:80", "fe80::1%14", "80"),
+		newSplitHostPortTestCase("dotted zone without brackets", "fe80::1%eth0.100", "fe80::1%eth0.100", ""),
+
 		// A port alone splits with an empty host.
 		newSplitHostPortTestCasePortOnly("port only", ":6060", "6060"),
 		newSplitHostPortTestCasePortOnly("port only padded", ":0080", "80"),
@@ -305,7 +358,6 @@ func splitHostPortTestCases() []splitHostPortTestCase {
 		newSplitHostPortTestCaseRejected("mixed direction label", "\u05D0a.name"),
 		// A label holds no other character, nor a hyphen at either end.
 		newSplitHostPortTestCaseRejected("space", "bad name"),
-		newSplitHostPortTestCaseRejected("percent label", "a%b.name"),
 		newSplitHostPortTestCaseRejected("plus label", "a+b.name"),
 		newSplitHostPortTestCaseRejected("leading hyphen", "-name"),
 		newSplitHostPortTestCaseRejected("trailing hyphen", "name-"),
@@ -326,12 +378,35 @@ func splitHostPortTestCases() []splitHostPortTestCase {
 		newSplitHostPortTestCaseRejected("bare 0x last label", "name.0x"),
 		newSplitHostPortTestCaseRejected("hexadecimal IPv4", "0x7f.1"),
 		newSplitHostPortTestCaseRejected("full-width hexadecimal IPv4", "０ｘ７ｆ。１"),
+		// UTS 46 maps '⩴' into "::=", whose '=' no host holds.
+		newSplitHostPortTestCaseRejected("double colon equal", "fe80⩴1"),
 		// An empty bracket pair is rejected, with a port or without,
 		// where a port alone splits with an empty host.
 		newSplitHostPortTestCaseRejected("empty brackets", "[]"),
 		newSplitHostPortTestCaseRejected("empty brackets and port", "[]:6060"),
 
-		// Brackets close, followed by nothing or a ':' and a port.
+		// A zone follows an IPv6 address, and is not empty. A zone
+		// separator after a name starts a zone, so the name is rejected
+		// for that.
+		newSplitHostPortTestCaseRejected("zone after IPv4", "192.0.2.1%eth0:80"),
+		newSplitHostPortTestCaseRejected("zone after a name", "a%b:80"),
+		newSplitHostPortTestCaseRejected("percent label", "a%b.name"),
+		newSplitHostPortTestCaseRejected("full-width percent label", "a％b.name"),
+		newSplitHostPortTestCaseRejected("small percent label", "a﹪b.name"),
+		newSplitHostPortTestCaseRejected("empty zone", "[fe80::1%]:80"),
+		// The bracket closes at the first ']', leaving the rest to the
+		// port, and a zone holds no bracket, colon, zone separator or NUL.
+		newSplitHostPortTestCaseRejected("zone with a ']'", "fe80::1%a]"),
+		newSplitHostPortTestCaseRejected("zone before a second ']'", "[fe80::1%x]:80]:9"),
+		newSplitHostPortTestCaseRejected("zone with a '['", "[fe80::1%a[b]:80"),
+		newSplitHostPortTestCaseRejected("zone with a ':'", "[fe80::1%a:b]:80"),
+		newSplitHostPortTestCaseRejected("zone with a ':' without brackets", "fe80::1%a:b"),
+		newSplitHostPortTestCaseRejected("zone with a zone separator", "[fe80::1%a%b]:80"),
+		newSplitHostPortTestCaseRejected("zone with a full-width percent", "[fe80::1%a％b]:80"),
+		newSplitHostPortTestCaseRejected("zone with a full-width colon", "[fe80::1%a：b]:80"),
+		newSplitHostPortTestCaseRejected("zone with a NUL", "[fe80::1%a\x00b]:80"),
+
+		// Brackets close, followed by nothing or a colon and a port.
 		newSplitHostPortTestCaseRejected("incomplete bracketed IPv6", "[::1:1234"),
 		newSplitHostPortTestCaseRejected("bracketed IPv6 trailing character", "[::1]x"),
 
@@ -463,6 +538,12 @@ func splitHostPortASCIITestCases() []splitHostPortASCIITestCase {
 		// into one included.
 		newSplitHostPortASCIITestCase("non-canonical IPv6", "[2001:DB8:0::1]:80", "2001:db8::1", "80"),
 		newSplitHostPortASCIITestCase("ideographic full stops IPv4", "１２７。０。０。１:80", "127.0.0.1", "80"),
+		// A zone comes back as written, case included, after any of its
+		// separators.
+		newSplitHostPortASCIITestCase("full-width IPv6 zone", "[fe80::１%ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortASCIITestCase("full-width percent zone", "[fe80::1％ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortASCIITestCase("small percent zone", "[fe80::1﹪ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitHostPortASCIITestCase("IPv6 zone without brackets", "fe80::１%ETH0", "fe80::1%ETH0", ""),
 
 		// A port alone splits with an empty host.
 		newSplitHostPortASCIITestCasePortOnly("port only", ":6060", "6060"),
@@ -474,6 +555,7 @@ func splitHostPortASCIITestCases() []splitHostPortASCIITestCase {
 		newSplitHostPortASCIITestCaseRejected("alef symbol label", "aℵ.name"),
 		newSplitHostPortASCIITestCaseRejected("leading hyphen punycode label", "xn----9o6a.name"),
 		newSplitHostPortASCIITestCaseRejected("numeric name", "1234"),
+		newSplitHostPortASCIITestCaseRejected("zone after a name", "a%b:80"),
 		newSplitHostPortASCIITestCaseRejected("name non-numeric port", "name:port"),
 		newSplitHostPortASCIITestCaseRejected("empty", ""),
 	)
@@ -602,6 +684,12 @@ func splitAddrPortASCIITestCases() []splitAddrPortASCIITestCase {
 		// address.
 		newSplitAddrPortASCIITestCaseAddr("ideographic full stops IPv4", "１２７。０。０。１:80", "127.0.0.1", "80"),
 		newSplitAddrPortASCIITestCaseAddr("full-width IPv6", "：：１", "::1", ""),
+		// A zone comes back as written, case included, after any of its
+		// separators.
+		newSplitAddrPortASCIITestCaseAddr("full-width IPv6 zone", "[fe80::１%ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitAddrPortASCIITestCaseAddr("full-width percent zone", "[fe80::1％ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitAddrPortASCIITestCaseAddr("small percent zone", "[fe80::1﹪ETH0]:80", "fe80::1%ETH0", "80"),
+		newSplitAddrPortASCIITestCaseAddr("IPv6 zone without brackets", "fe80::１%ETH0", "fe80::1%ETH0", ""),
 
 		// Any other host is a name, and comes back as UTS 46 maps it, in
 		// ASCII, with no address.
@@ -620,6 +708,7 @@ func splitAddrPortASCIITestCases() []splitAddrPortASCIITestCase {
 		// fails the bidi rule once decoded.
 		newSplitAddrPortASCIITestCaseRejected("alef symbol label", "aℵ.name"),
 		newSplitAddrPortASCIITestCaseRejected("numeric name", "1234"),
+		newSplitAddrPortASCIITestCaseRejected("zone after a name", "a%b:80"),
 		newSplitAddrPortASCIITestCaseRejected("missing port", "name:"),
 		newSplitAddrPortASCIITestCaseRejected("empty", ""),
 	)
@@ -719,6 +808,7 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		// An IPv6 address comes back without its zone.
 		newMakeHostPortTestCase("IPv6 zone", "[fe80::1%eth0]:80", 0, "[fe80::1]:80"),
 		newMakeHostPortTestCase("IPv6 zone no port", "fe80::1%eth0", 0, "fe80::1"),
+		newMakeHostPortTestCase("full-width percent zone", "[fe80::1％eth0]:80", 0, "[fe80::1]:80"),
 		// A port alone comes back with no host.
 		newMakeHostPortTestCase("port only", ":6060", 0, ":6060"),
 
@@ -726,6 +816,7 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		// default one, else portless.
 		newMakeHostPortTestCase("name explicit port", "example.com:80", 443, "example.com:80"),
 		newMakeHostPortTestCase("name padded port", "example.com:0080", 443, "example.com:80"),
+		newMakeHostPortTestCase("name full-width colon port", "example.com：80", 443, "example.com:80"),
 		newMakeHostPortTestCase("name mixed case", "Example.com:80", 443, "example.com:80"),
 		newMakeHostPortTestCase("punycode name", "hello.xn--rhqv96g:80", 443, "hello.世界:80"),
 		newMakeHostPortTestCase("name default port", "example.com", 443, "example.com:443"),
@@ -735,11 +826,14 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 		// address.
 		newMakeHostPortTestCase("ideographic full stops IPv4", "１２７。０。０。１", 80, "127.0.0.1:80"),
 		newMakeHostPortTestCase("full-width IPv6 zone", "[fe80::１%eth0]:80", 0, "[fe80::1]:80"),
+		newMakeHostPortTestCase("vertical colon IPv6", "fe80︓:1", 0, "fe80::1"),
 
 		// What SplitHostPort rejects, MakeHostPort rejects.
 		newMakeHostPortTestCaseRejected("empty input", "", 8080),
 		newMakeHostPortTestCaseRejected("space", "invalid host", 8080),
 		newMakeHostPortTestCaseRejected("word port", "example.com:invalid", 8080),
+		newMakeHostPortTestCaseRejected("zone after a name", "a%b:80", 8080),
+		newMakeHostPortTestCaseRejected("zone with a ':'", "[fe80::1%a:b]:80", 8080),
 
 		// Port 0 in the input is rejected, in any spelling.
 		newMakeHostPortTestCaseRejected("port 0", "example.com:0", 8080),
@@ -863,7 +957,16 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 		// A name UTS 46 maps into an IP address joins as that address,
 		// an IPv6 one bracketed when a port follows it.
 		newJoinHostPortTestCase("full-width IPv6 with port", "：：１", "80", "[::1]:80"),
+		newJoinHostPortTestCase("vertical colon IPv6", "fe80︓:1", "80", "[fe80::1]:80"),
 		newJoinHostPortTestCase("full-width IPv6 zone", "fe80::１%eth0", "80", "[fe80::1%eth0]:80"),
+
+		// A zone splits off at a zone separator, and joins as written,
+		// case included, after a '%', where the address before it goes
+		// through UTS 46.
+		newJoinHostPortTestCase("IPv6 zone in capitals", "fe80::1%ETH0", "80", "[fe80::1%ETH0]:80"),
+		newJoinHostPortTestCase("full-width IPv6 zone in capitals", "fe80::１%ETH0", "80", "[fe80::1%ETH0]:80"),
+		newJoinHostPortTestCase("full-width percent zone", "fe80::1％ETH0", "80", "[fe80::1%ETH0]:80"),
+		newJoinHostPortTestCase("IPv6 zone no port", "fe80::1%ETH0", "", "fe80::1%ETH0"),
 
 		// An empty host joins as a port alone.
 		newJoinHostPortTestCase("port only", "", "8080", ":8080"),
@@ -875,10 +978,22 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 		newJoinHostPortTestCaseRejected("empty host and port", "", "", ""),
 		newJoinHostPortTestCaseRejected("space", "invalid host", "8080", "invalid host"),
 		newJoinHostPortTestCaseRejected("space and word port", "invalid host", "invalid", "invalid host"),
+		newJoinHostPortTestCaseRejected("zone after a name", "a%b", "80", "a%b"),
+		newJoinHostPortTestCaseRejected("zone after IPv4", "192.0.2.1%eth0", "80", "192.0.2.1%eth0"),
+		// A zone separator needs an address before it and a zone after
+		// it, and a zone holds no bracket, colon, zone separator or NUL.
+		newJoinHostPortTestCaseRejected("zone alone", "%eth0", "80", "%eth0"),
+		newJoinHostPortTestCaseRejected("empty zone", "fe80::1%", "80", "fe80::1%"),
+		newJoinHostPortTestCaseRejected("zone with a ']'", "fe80::1%a]b", "80", "fe80::1%a]b"),
+		newJoinHostPortTestCaseRejected("zone with a '['", "fe80::1%a[b", "80", "fe80::1%a[b"),
+		newJoinHostPortTestCaseRejected("zone with a ':'", "fe80::1%a:b", "80", "fe80::1%a:b"),
+		newJoinHostPortTestCaseRejected("zone with a zone separator", "fe80::1%a%b", "80", "fe80::1%a%b"),
+		newJoinHostPortTestCaseRejected("zone with a NUL", "fe80::1%a\x00b", "80", "fe80::1%a\x00b"),
 		// Brackets and a port belong to a host:port string, not to a
 		// host.
 		newJoinHostPortTestCaseRejected("bracketed IPv6 host", "[::1]", "8080", "[::1]"),
 		newJoinHostPortTestCaseRejected("name and port as the host", "example.com:80", "443", "example.com:80"),
+		newJoinHostPortTestCaseRejected("full-width colon port as the host", "example.com：80", "443", "example.com：80"),
 		newJoinHostPortTestCaseRejected("IPv4 and port as the host", "192.0.2.1:80", "443", "192.0.2.1:80"),
 		newJoinHostPortTestCaseRejected("bracketed IPv6 and port as the host", "[::1]:80", "443", "[::1]:80"),
 		newJoinHostPortTestCaseRejected("port as the host", ":80", "443", ":80"),

@@ -53,6 +53,10 @@ func MakeHostPort(hostPort string, defaultPort uint16) (string, error) {
 //     within the lengths of RFC 1035. A name the mapping turns into an
 //     IP address comes back as that address, and any other name whose
 //     last label is a number is refused
+//   - Joins the zone of an IPv6 address as written, case included, after
+//     a '%', whether the host separates it with a '%', or with a '％' or
+//     '﹪', which UTS 46 maps into a '%'. A zone holding a bracket, a
+//     ':' or a '：', '﹕' or '︓', a zone separator or NUL is refused
 //   - Validates the port is in range 0-65535 and joins it in
 //     canonical decimal form
 //   - Returns host without port if port is empty
@@ -67,6 +71,7 @@ func MakeHostPort(hostPort string, defaultPort uint16) (string, error) {
 //   - JoinHostPort("192.168.1.1", "80") → "192.168.1.1:80"
 //   - JoinHostPort("::1", "443") → "[::1]:443"
 //   - JoinHostPort("::1", "") → "::1"
+//   - JoinHostPort("fe80::1%ETH0", "80") → "[fe80::1%ETH0]:80"
 //   - JoinHostPort("example.com", "0080") → "example.com:80"
 //   - JoinHostPort("example.com", "0") → "example.com:0" (port 0 allowed)
 //   - JoinHostPort("", "8080") → ":8080"
@@ -95,9 +100,16 @@ func JoinHostPort(host, port string) (string, error) {
 //     host name, '_' allowed, within the lengths of RFC 1035. A name
 //     the mapping turns into an IP address comes back as that address,
 //     and any other name whose last label is a number is refused
+//   - Takes a ':', or a '：', '﹕' or '︓', which UTS 46 maps into one,
+//     as a colon, which separates a port. An input without brackets
+//     holding two colons or more is an IPv6 address without a port, so
+//     a port after an IPv6 address needs the brackets
+//   - Returns the zone of an IPv6 address as written, case included,
+//     after a '%', whether the input separates it with a '%', or with a
+//     '％' or '﹪', which UTS 46 maps into a '%'. A zone holding a
+//     bracket, a colon, a zone separator or NUL is refused
 //   - Validates the port is in range 0-65535 and returns it in
 //     canonical decimal form
-//   - Properly handles IPv6 addresses with and without brackets
 //   - Supports international domain names with punycode conversion
 //   - Returns descriptive errors for invalid inputs
 //
@@ -108,6 +120,7 @@ func JoinHostPort(host, port string) (string, error) {
 //   - SplitHostPort("192.168.1.1:80") → ("192.168.1.1", "80", nil)
 //   - SplitHostPort("[::1]:443") → ("::1", "443", nil)
 //   - SplitHostPort("::1") → ("::1", "", nil)
+//   - SplitHostPort("[fe80::1%ETH0]:80") → ("fe80::1%ETH0", "80", nil)
 //   - SplitHostPort("example.com") → ("example.com", "", nil)
 //   - SplitHostPort("Hello.世界") → ("hello.世界", "", nil)
 //   - SplitHostPort(":8080") → ("", "8080", nil)
@@ -183,6 +196,7 @@ func SplitAddrPortASCII(addrPort string) (addr netip.Addr, host, port string, er
 //   - Accepts IP addresses with optional port numbers
 //   - Validates the address is a valid IPv4 or IPv6 address, or a host
 //     UTS 46 maps into one, which comes back as that address
+//   - Returns the zone of an IPv6 address as SplitHostPort does
 //   - Validates the port is in range 0-65535; the port is 0 when the
 //     string carries none, as it is when the string says 0
 //   - Accepts a port alone, returning the zero netip.Addr with it
@@ -222,8 +236,8 @@ func SplitAddrPort(addrPort string) (addr netip.Addr, port uint16, err error) {
 
 // hostPortParts is a host and port as setHost and setPort fill them in.
 type hostPortParts struct {
-	addr       netip.Addr // IP address, or the zero netip.Addr
-	host       string     // host as written, brackets removed
+	addr       netip.Addr // IP address with its zone, or the zero netip.Addr
+	host       string     // host as written, without its brackets and zone
 	ascii      string     // name in ASCII, empty for an IP address
 	unicode    string     // name in Unicode, empty for an IP address
 	port       string     // port in canonical decimal form, empty for none
@@ -289,16 +303,27 @@ func (p *hostPortParts) String() string {
 	}
 }
 
-// setHost checks a host through mapValidHostForms, and fills in the host
-// as written, with the address where it is an IP address, or a host
-// UTS 46 maps into one, and with the forms mapValidHostForms returns
-// where it is a name. It reports false for a host mapValidHostForms
-// refuses, an empty one among them, and leaves the parts as they were.
-func (p *hostPortParts) setHost(host string) bool {
-	addr, ascii, unicode, ok := mapValidHostForms(host)
-	if !ok {
-		// bad host
+// setHost checks a host and its zone through mapValidHostForms, and
+// fills in the host as written, with the address, the zone put on it,
+// where it is an IP address, or a host UTS 46 maps into one, and with
+// the forms mapValidHostForms returns where it is a name. It reports
+// false for a host or zone mapValidHostForms refuses, an empty host
+// among them, and for a host whose address carries a zone of its own,
+// and leaves the parts as they were.
+func (p *hostPortParts) setHost(host, zone string) bool {
+	addr, ascii, unicode, ok := mapValidHostForms(host, zone)
+	switch {
+	case !ok:
+		// bad host or zone
 		return false
+	case addr.Zone() != "":
+		// an address carrying a zone of its own
+		return false
+	case zone != "":
+		// IPv6 address, the zone put on it
+		addr = addr.WithZone(zone)
+	default:
+		// no zone given, the address as mapValidHostForms returns it
 	}
 
 	p.addr, p.host, p.ascii, p.unicode = addr, host, ascii, unicode
@@ -320,6 +345,12 @@ func (p *hostPortParts) setPort(port string) bool {
 	return true
 }
 
+// setPortNumber fills in a port read as the number n, in canonical
+// decimal form, as canonicalPortText writes it, and as the number.
+func (p *hostPortParts) setPortNumber(port string, n uint16) {
+	p.port, p.portNumber = canonicalPortText(port, n), n
+}
+
 // fillPort fills in a port given as a number, in canonical decimal form
 // and as the number, where the parts hold no port. It leaves the parts
 // as they were for 0, and where a port is already filled in.
@@ -334,25 +365,30 @@ func (p *hostPortParts) clearZone() {
 	p.addr = p.addr.WithZone("")
 }
 
-// setHostPort reads a host and port through parseHostPort, and fills
-// them in through setHost and setPort, the host first, skipping either
-// where the input carries none. A refused input comes back as an error
-// naming it, and the parts are then to be thrown away.
+// setHostPort reads a host, its zone and a port through parseHostPort,
+// and fills them in through setHost and setPortNumber, the host first,
+// skipping either where the input carries none. A refused input comes
+// back as an error naming it, and the parts are then to be thrown away.
 func (p *hostPortParts) setHostPort(hostPort string) error {
-	// a failed parse returns the error alone
-	host, port, err := parseHostPort(hostPort)
+	// a failed parse leaves text empty
+	var text hostPortText
+	err := parseHostPort(&text, hostPort)
 	switch {
 	case err != nil:
 		// bad syntax
 		return err
-	case host != "" && !p.setHost(host):
-		// bad host
+	case text.host != "" && !p.setHost(text.host, text.zone):
+		// bad host or zone
 		return addrErr(hostPort, "invalid address")
-	case port != "" && !p.setPort(port):
+	case text.port == "":
+		// host checked, possibly empty, and no port
+		return nil
+	case !text.validPort:
 		// bad port
 		return addrErr(hostPort, "invalid port")
 	default:
-		// host and port checked, either possibly empty
+		// host and port checked, the host possibly empty
+		p.setPortNumber(text.port, text.portNumber)
 		return nil
 	}
 }
@@ -372,15 +408,16 @@ func checkHostPort(hostPort string) (hp hostPortParts, err error) {
 
 // checkJoinHostPort returns a host and port as setHost and setPort fill
 // them in, skipping the host where it is empty and a port follows, and
-// the port where it is empty. The host is read through parseHost first.
-// A refused host or port comes back as the zero hostPortParts and an
-// error naming it alone, a port as ":port".
+// the port where it is empty. The host is read, and split from its
+// zone, through parseHost first. A refused host or port comes back as
+// the zero hostPortParts and an error naming it alone, a port as
+// ":port".
 func checkJoinHostPort(host, port string) (hp hostPortParts, err error) {
 	switch {
 	case host != "":
-		s, ok := parseHost(host)
-		if !ok || !hp.setHost(s) {
-			// bad host
+		s, zone, ok := parseHost(host)
+		if !ok || !hp.setHost(s, zone) {
+			// bad host or zone
 			return hostPortParts{}, addrErr(host, "invalid host")
 		}
 	case port == "":
@@ -452,39 +489,60 @@ func formatPort(n uint16) string {
 // digit, so a spelling such as "0080" comes back as "80".
 func canonicalPort(s string) (string, uint16, bool) {
 	n, err := parsePort(s)
-	switch {
-	case err != nil:
+	if err != nil {
 		// bad port
 		return "", 0, false
-	case len(s) > 1 && s[0] == '0':
-		// leading zeros
-		return formatPort(n), n, true
-	default:
-		// canonical as given
-		return s, n, true
 	}
+	return canonicalPortText(s, n), n, true
+}
+
+// canonicalPortText returns the text of a port read as the number n in
+// canonical decimal form: as given, or written again where it starts
+// with a '0' and is longer than one digit.
+func canonicalPortText(s string, n uint16) string {
+	if len(s) > 1 && s[0] == '0' {
+		// leading zeros
+		return formatPort(n)
+	}
+	// canonical as given
+	return s
 }
 
 // mapValidHostForms maps a host as mapHost does, and validates it as an
-// IP address or a name. Where the host is an IP address, or UTS 46 maps
-// it into one, it returns the address and no text. A name comes back
-// with the zero netip.Addr, in the forms validNameForms returns. A host
-// it refuses comes back as nothing but false.
+// IP address or a name, and a zone after it as zoneMayFollow reports.
+// Where the host is an IP address, or UTS 46 maps it into one, it
+// returns the address as ParseAddr reads it, in the host or in what
+// the mapping gives, a zone included, and no text; the zone given is
+// not put on it. A name comes back with the zero netip.Addr, in the
+// forms validNameForms returns. A host it refuses, or a zone after an
+// IPv4 address or a name, comes back as nothing but false.
 //
 //revive:disable-next-line:function-result-limit // the host in its forms
-func mapValidHostForms(s string) (addr netip.Addr, ascii, unicode string, ok bool) {
+func mapValidHostForms(s, zone string) (addr netip.Addr, ascii, unicode string, ok bool) {
 	addr, ascii, ok = mapHost(s)
 	switch {
 	case !ok:
 		// refused by idna, nothing to return
+	case addr.IsValid() && !zoneMayFollow(addr, zone):
+		// a zone after an IPv4 address
+		addr, ok = netip.Addr{}, false
 	case addr.IsValid():
-		// IP address, no text
+		// IP address, without the zone given, no text
+	case zone != "":
+		// a zone after a name
+		ascii, ok = "", false
 	default:
 		// name
 		ascii, unicode, ok = validNameForms(ascii)
 	}
 
 	return addr, ascii, unicode, ok
+}
+
+// zoneMayFollow reports whether a zone may follow an IP address: none,
+// or one after an IPv6 address.
+func zoneMayFollow(addr netip.Addr, zone string) bool {
+	return zone == "" || addr.Is6()
 }
 
 // validNameForms validates a name, given in the ASCII form UTS 46 maps

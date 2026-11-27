@@ -70,6 +70,9 @@ The functions below split a host and port written as one string, or join
 them into one. Unlike the standard library's functions, they also validate
 and clean them:
 
+* A colon, a `:`, or a `：`, `﹕` or `︓`, which [UTS 46][uts46] maps into a
+  `:`, separates the host from the port. Without brackets, a host and port
+  holding two colons or more is an IPv6 address without a port.
 * A host is an IP address or a name.
   * An IP address is written in its canonical form, an IPv6 address in
     brackets when a port follows it, `[::1]:443`.
@@ -78,6 +81,10 @@ and clean them:
     name within the lengths of [RFC 1035][rfc1035], with `_` allowed.
   * A name the mapping turns into an IP address is taken as that address.
     Any other name whose last label is a number is refused.
+  * An IPv6 address can carry a zone, after a zone separator, a `%`, or a
+    `％` or `﹪`, which UTS 46 maps into a `%`. The mapping leaves the zone
+    as given, case included, and a zone holding a bracket, a colon, a
+    zone separator or NUL is refused.
 * A port is a number from 0 to 65535, written in canonical decimal form,
   `0080` as `80`.
 * Either part can be missing, the host only when a port is given. A split
