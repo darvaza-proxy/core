@@ -118,6 +118,26 @@ func TestSplitAddrPort(t *testing.T) {
 	core.RunTestCases(t, splitAddrPortTestCases())
 }
 
+func BenchmarkSplitAddrPort(b *testing.B) {
+	b.Run("IPv6 zone", benchSplitAddrPort("[fe80::1%eth0]:80"))
+	b.Run("full-width IPv6 zone", benchSplitAddrPort("[fe80::１%eth0]:80"))
+}
+
+// benchSplitAddrPort splits the input through SplitAddrPort, once before
+// the timed loop to stop the benchmark where the split fails.
+func benchSplitAddrPort(hostPort string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, _, err := core.SplitAddrPort(hostPort); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _, _ = core.SplitAddrPort(hostPort)
+		}
+	}
+}
+
 type splitHostPortTestCase struct {
 	name     string
 	hostPort string
@@ -323,6 +343,28 @@ func TestSplitHostPort(t *testing.T) {
 	core.RunTestCases(t, splitHostPortTestCases())
 }
 
+func BenchmarkSplitHostPort(b *testing.B) {
+	b.Run("name", benchSplitHostPort("example.com:80"))
+	b.Run("IPv6 zone", benchSplitHostPort("[fe80::1%eth0]:80"))
+	b.Run("full-width IPv6 zone", benchSplitHostPort("[fe80::１%eth0]:80"))
+	b.Run("punycode name", benchSplitHostPort("hello.xn--rhqv96g:80"))
+}
+
+// benchSplitHostPort splits the input through SplitHostPort, once before
+// the timed loop to stop the benchmark where the split fails.
+func benchSplitHostPort(hostPort string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, _, err := core.SplitHostPort(hostPort); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _, _ = core.SplitHostPort(hostPort)
+		}
+	}
+}
+
 type splitHostPortASCIITestCase struct {
 	name     string
 	hostPort string
@@ -438,6 +480,29 @@ func splitHostPortASCIITestCases() []splitHostPortASCIITestCase {
 
 func TestSplitHostPortASCII(t *testing.T) {
 	core.RunTestCases(t, splitHostPortASCIITestCases())
+}
+
+func BenchmarkSplitHostPortASCII(b *testing.B) {
+	b.Run("name", benchSplitHostPortASCII("example.com:80"))
+	b.Run("IPv6 zone", benchSplitHostPortASCII("[fe80::1%eth0]:80"))
+	b.Run("full-width IPv6 zone", benchSplitHostPortASCII("[fe80::１%eth0]:80"))
+	b.Run("punycode name", benchSplitHostPortASCII("hello.xn--rhqv96g:80"))
+}
+
+// benchSplitHostPortASCII splits the input through SplitHostPortASCII,
+// once before the timed loop to stop the benchmark where the split
+// fails.
+func benchSplitHostPortASCII(hostPort string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, _, err := core.SplitHostPortASCII(hostPort); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _, _ = core.SplitHostPortASCII(hostPort)
+		}
+	}
 }
 
 type splitAddrPortASCIITestCase struct {
@@ -563,6 +628,29 @@ func TestSplitAddrPortASCII(t *testing.T) {
 	core.RunTestCases(t, splitAddrPortASCIITestCases())
 }
 
+func BenchmarkSplitAddrPortASCII(b *testing.B) {
+	b.Run("name", benchSplitAddrPortASCII("example.com:80"))
+	b.Run("IPv6 zone", benchSplitAddrPortASCII("[fe80::1%eth0]:80"))
+	b.Run("full-width IPv6 zone", benchSplitAddrPortASCII("[fe80::１%eth0]:80"))
+	b.Run("punycode name", benchSplitAddrPortASCII("hello.xn--rhqv96g:80"))
+}
+
+// benchSplitAddrPortASCII splits the input through SplitAddrPortASCII,
+// once before the timed loop to stop the benchmark where the split
+// fails.
+func benchSplitAddrPortASCII(hostPort string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, _, _, err := core.SplitAddrPortASCII(hostPort); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _, _, _ = core.SplitAddrPortASCII(hostPort)
+		}
+	}
+}
+
 type makeHostPortTestCase struct {
 	name        string
 	hostPort    string
@@ -664,6 +752,29 @@ func makeHostPortTestCases() []makeHostPortTestCase {
 
 func TestMakeHostPort(t *testing.T) {
 	core.RunTestCases(t, makeHostPortTestCases())
+}
+
+func BenchmarkMakeHostPort(b *testing.B) {
+	b.Run("name", benchMakeHostPort("example.com:80"))
+	b.Run("IPv6 zone", benchMakeHostPort("[fe80::1%eth0]:80"))
+	b.Run("full-width IPv6 zone", benchMakeHostPort("[fe80::１%eth0]:80"))
+	b.Run("punycode name", benchMakeHostPort("hello.xn--rhqv96g:80"))
+}
+
+// benchMakeHostPort makes the input into an address to advertise, with
+// default port 443, once before the timed loop to stop the benchmark
+// where MakeHostPort fails.
+func benchMakeHostPort(hostPort string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, err := core.MakeHostPort(hostPort, 443); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _ = core.MakeHostPort(hostPort, 443)
+		}
+	}
 }
 
 type joinHostPortTestCase struct {
@@ -771,4 +882,26 @@ func joinHostPortTestCases() []joinHostPortTestCase {
 
 func TestJoinHostPort(t *testing.T) {
 	core.RunTestCases(t, joinHostPortTestCases())
+}
+
+func BenchmarkJoinHostPort(b *testing.B) {
+	b.Run("name", benchJoinHostPort("example.com"))
+	b.Run("IPv6 zone", benchJoinHostPort("fe80::1%eth0"))
+	b.Run("full-width IPv6 zone", benchJoinHostPort("fe80::１%eth0"))
+	b.Run("punycode name", benchJoinHostPort("hello.xn--rhqv96g"))
+}
+
+// benchJoinHostPort joins the host with port 80, once before the timed
+// loop to stop the benchmark where the join fails.
+func benchJoinHostPort(host string) func(*testing.B) {
+	return func(b *testing.B) {
+		if _, err := core.JoinHostPort(host, "80"); err != nil {
+			b.Fatal(err)
+		}
+
+		b.ReportAllocs()
+		for b.Loop() {
+			_, _ = core.JoinHostPort(host, "80")
+		}
+	}
 }
