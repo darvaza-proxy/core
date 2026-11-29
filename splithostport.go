@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/idna"
 )
@@ -429,7 +430,8 @@ func splitLastRune(r rune, s string) (before, after string, found bool) {
 	if i < 0 {
 		return s, "", false
 	}
-	return s[:i], s[i+1:], true
+	_, size := utf8.DecodeRuneInString(s[i:])
+	return s[:i], s[i+size:], true
 }
 
 func parsePort(s string) (uint16, error) {
