@@ -1,5 +1,5 @@
 # Build System Documentation for Darvaza.org Projects
-<!-- cspell:words GOARCH wasip1 -->
+<!-- cspell:words GOARCH wasip1 wasmtime -->
 
 This document describes the shared build system architecture and usage patterns
 used across all darvaza.org projects. These guidelines ensure consistent build
@@ -331,8 +331,9 @@ GitHub Actions workflows provide:
 - **Cross-platform Testing**: `platforms.yml` vets the windows, darwin,
   js/wasm and wasip1/wasm targets. It runs the test and race suites
   natively on Linux, macOS and Windows, and the test suite on js/wasm
-  under Node.js. The macOS, Windows and js/wasm jobs are gated behind
-  the Linux ones, so a cross-compile or Linux failure skips them.
+  under Node.js and on wasip1/wasm under wasmtime. The macOS, Windows
+  and WebAssembly jobs are gated behind the Linux ones, so a
+  cross-compile or Linux failure skips them.
 - **Coverage Reporting**: Automatic Codecov uploads.
 - **Dependency Updates**: Automated Renovate PRs.
 - **Branch Protection**: Ignores WIP branches.

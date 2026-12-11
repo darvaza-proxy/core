@@ -18,8 +18,8 @@ defaults:
     shell: bash
 
 jobs:
-  # Linux gates. The macOS, Windows and js/wasm jobs below wait on these,
-  # so a cross-compile or Linux failure skips them entirely.
+  # Linux gates. The macOS, Windows and WebAssembly jobs below wait on
+  # these, so a cross-compile or Linux failure skips them entirely.
   vet:
     name: vet (${{ matrix.goos }})
     runs-on: ubuntu-latest
@@ -129,13 +129,14 @@ jobs:
         git diff --exit-code
 
   wasm-test:
-    name: test (js/wasm, ${{ matrix.go-version }})
+    name: test (${{ matrix.goos }}/wasm, ${{ matrix.go-version }})
     needs: [vet, linux-test]
     runs-on: ubuntu-latest
     if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
     strategy:
       fail-fast: false
       matrix:
+        goos: [js, wasip1]
         go-version: ['1.25', '1.26', '1.27']
     steps:
     - uses: actions/checkout@v7
@@ -146,15 +147,21 @@ jobs:
         cache: true
         cache-dependency-path: '**/go.sum'
     - uses: actions/setup-node@v7
+      if: matrix.goos == 'js'
       with:
         node-version: '24'
-    # go test runs a js/wasm test binary under Node.js through
-    # go_js_wasm_exec, a wrapper Go ships in lib/wasm.
+    - uses: bytecodealliance/actions/wasmtime/setup@v1
+      if: matrix.goos == 'wasip1'
+      with:
+        version: '48.0.11'
+    # go test runs a wasm test binary through the wrapper Go ships in
+    # lib/wasm for its GOOS: go_js_wasm_exec runs it under Node.js,
+    # go_wasip1_wasm_exec under wasmtime.
     - name: Put Go's wasm wrappers on PATH
       run: echo "$(go env GOROOT)/lib/wasm" >> "$GITHUB_PATH"
     - name: Run tests
       env:
-        GOOS: js
+        GOOS: ${{ matrix.goos }}
         GOARCH: wasm
       run: make test
 
