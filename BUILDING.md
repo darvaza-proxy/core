@@ -1,4 +1,5 @@
 # Build System Documentation for Darvaza.org Projects
+<!-- cspell:words GOARCH wasip1 -->
 
 This document describes the shared build system architecture and usage patterns
 used across all darvaza.org projects. These guidelines ensure consistent build
@@ -107,7 +108,7 @@ Creates Makefile rules for each discovered module:
 - `tidy` - Format, lint, and validate code
 - `up` - Update module dependencies
 - `vet` - Vet packages; compiles each package and its tests, so it
-  doubles as a cross-platform compile check under `GOOS`
+  doubles as a cross-platform compile check under `GOOS` and `GOARCH`
 
 ### Tool Version Selection (`get_version.sh`)
 
@@ -327,10 +328,11 @@ The coverage system provides comprehensive testing:
 GitHub Actions workflows provide:
 
 - **Build Testing**: Tests across Go 1.25, 1.26 and 1.27.
-- **Cross-platform Testing**: `platforms.yml` vets the windows and darwin
-  targets and runs the test and race suites natively on Linux, macOS and
-  Windows. The macOS and Windows jobs are gated behind the Linux ones,
-  so a cross-compile or Linux failure skips them.
+- **Cross-platform Testing**: `platforms.yml` vets the windows, darwin,
+  js/wasm and wasip1/wasm targets. It runs the test and race suites
+  natively on Linux, macOS and Windows, and the test suite on js/wasm
+  under Node.js. The macOS, Windows and js/wasm jobs are gated behind
+  the Linux ones, so a cross-compile or Linux failure skips them.
 - **Coverage Reporting**: Automatic Codecov uploads.
 - **Dependency Updates**: Automated Renovate PRs.
 - **Branch Protection**: Ignores WIP branches.
