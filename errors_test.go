@@ -1068,6 +1068,7 @@ func isTemporaryTestCases() []isTemporaryTestCase {
 	timeoutErr := core.NewTimeoutError(errors.New("timeout error"))
 	wrappedTempErr := fmt.Errorf("wrapped: %w", tempErr)
 	regularErr := errors.New("regular error")
+	permanentErr := core.NewPermanentError(regularErr)
 
 	return core.S(
 		newIsTemporaryTestCase("nil error", nil, false),
@@ -1077,6 +1078,14 @@ func isTemporaryTestCases() []isTemporaryTestCase {
 		newIsTemporaryTestCase("regular error", regularErr, false),
 		newIsTemporaryTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), false),
+		newIsTemporaryTestCase("temporary error joined after a permanent one",
+			errors.Join(permanentErr, tempErr), true),
+		newIsTemporaryTestCase("temporary error joined before a permanent one",
+			errors.Join(tempErr, permanentErr), true),
+		newIsTemporaryTestCase("wrapped temporary error joined after a permanent one",
+			errors.Join(permanentErr, wrappedTempErr), true),
+		newIsTemporaryTestCase("wrapped temporary error joined before a permanent one",
+			errors.Join(wrappedTempErr, permanentErr), true),
 	)
 }
 
@@ -1161,6 +1170,7 @@ func isTimeoutTestCases() []isTimeoutTestCase {
 	timeoutErr := core.NewTimeoutError(errors.New("timeout error"))
 	wrappedTimeoutErr := fmt.Errorf("wrapped: %w", timeoutErr)
 	regularErr := errors.New("regular error")
+	permanentErr := core.NewPermanentError(regularErr)
 
 	return core.S(
 		newIsTimeoutTestCase("nil error", nil, false),
@@ -1170,6 +1180,14 @@ func isTimeoutTestCases() []isTimeoutTestCase {
 		newIsTimeoutTestCase("regular error", regularErr, false),
 		newIsTimeoutTestCase("timeout with Temporary false",
 			newTLSPermanentError(timeoutErr), true),
+		newIsTimeoutTestCase("timeout error joined after a permanent one",
+			errors.Join(permanentErr, timeoutErr), true),
+		newIsTimeoutTestCase("timeout error joined before a permanent one",
+			errors.Join(timeoutErr, permanentErr), true),
+		newIsTimeoutTestCase("wrapped timeout error joined after a permanent one",
+			errors.Join(permanentErr, wrappedTimeoutErr), true),
+		newIsTimeoutTestCase("wrapped timeout error joined before a permanent one",
+			errors.Join(wrappedTimeoutErr, permanentErr), true),
 	)
 }
 

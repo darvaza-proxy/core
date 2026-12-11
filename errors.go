@@ -182,8 +182,8 @@ func NewTemporaryError(err error) error {
 // error nor a timeout, whatever the error it wraps reports. Its
 // Temporary, IsTemporary, Timeout and IsTimeout methods answer false,
 // so [CheckIsTemporary] and [CheckIsTimeout] give a known false for it,
-// and [IsTemporary] and [IsTimeout] stop their walk there. errors.Is
-// and errors.As still reach the wrapped error through Unwrap.
+// and [IsTemporary] and [IsTimeout] look no further down its chain.
+// errors.Is and errors.As still reach the wrapped error through Unwrap.
 type PermanentError struct {
 	cause error
 }
@@ -545,10 +545,10 @@ func errorEq(a, b error) (eq bool) {
 //
 // Returns:
 //   - is: true if the error indicates a temporary condition
-//   - known: true if the error type implements a recognized interface
+//   - known: true if the error type implements a recognised interface
 //
 // For nil errors, returns (false, true) indicating definitively not temporary.
-// For errors with no recognized interface, returns result from CheckIsTimeout.
+// For errors with no recognised interface, returns result from CheckIsTimeout.
 func CheckIsTemporary(err error) (is, known bool) {
 	switch e := err.(type) {
 	case nil:
@@ -567,26 +567,26 @@ func CheckIsTemporary(err error) (is, known bool) {
 }
 
 // IsTemporary tests an error chain for temporary conditions recursively.
-// It traverses wrapped error chains using IsErrorFn2 to find any error
-// that implements temporary condition interfaces.
+// It traverses wrapped error chains using IsErrorFn3.
 //
 // This function provides comprehensive temporary error detection by:
-//   - Checking each error in the unwrapping chain via CheckIsTemporary
-//   - Following both Unwrap() error and Unwrap() []error patterns
+//   - Checking each error the walk reaches via CheckIsTemporary
+//   - Descending into the errors wrapped by one without an answer, as
+//     [Unwrap] reads them
 //   - Detecting legacy net.Error.Temporary() implementations
 //   - Detecting modern IsTemporary() bool implementations
 //   - Detecting timeout errors (which are also considered temporary)
 //
-// Returns the answer of the first error in the chain that gives one, so
-// an error that reports itself not temporary stops the walk before the
-// errors it wraps. Returns false for nil errors or chains with no
-// temporary indicators.
+// Returns true when the walk finds an error CheckIsTemporary counts as
+// temporary. An error that reports itself not temporary ends the walk
+// down its own chain, before the errors it wraps, while the errors beside
+// it, as in a joined error, are still checked. Returns false for nil
+// errors or chains with no temporary indicators.
 //
 // Use this function when you need to determine if an operation should be
 // retried based on the error's temporary nature.
 func IsTemporary(err error) bool {
-	is, _ := IsErrorFn2(CheckIsTemporary, err)
-	return is
+	return IsErrorFn3(CheckIsTemporary, err)
 }
 
 // CheckIsTimeout tests an error for timeout conditions without unwrapping.
@@ -599,10 +599,10 @@ func IsTemporary(err error) bool {
 //
 // Returns:
 //   - is: true if the error indicates a timeout condition
-//   - known: true if the error type implements a recognized timeout interface
+//   - known: true if the error type implements a recognised timeout interface
 //
 // For nil errors, returns (false, true) indicating definitively not a timeout.
-// For errors with no recognized timeout interface, returns (false, false).
+// For errors with no recognised timeout interface, returns (false, false).
 //
 // Note that timeout errors are typically also considered temporary conditions,
 // but this function specifically tests for timeout semantics only.
@@ -624,24 +624,24 @@ func CheckIsTimeout(err error) (is, known bool) {
 }
 
 // IsTimeout tests an error chain for timeout conditions recursively.
-// It traverses wrapped error chains using IsErrorFn2 to find any error
-// that implements timeout condition interfaces.
+// It traverses wrapped error chains using IsErrorFn3.
 //
 // This function provides comprehensive timeout error detection by:
-//   - Checking each error in the unwrapping chain via CheckIsTimeout
-//   - Following both Unwrap() error and Unwrap() []error patterns
+//   - Checking each error the walk reaches via CheckIsTimeout
+//   - Descending into the errors wrapped by one without an answer, as
+//     [Unwrap] reads them
 //   - Detecting legacy net.Error.Timeout() implementations
 //   - Detecting modern IsTimeout() bool implementations
 //
-// Returns the answer of the first error in the chain that gives one, so
-// an error that reports itself not a timeout stops the walk before the
-// errors it wraps. Returns false for nil errors or chains with no
-// timeout indicators.
+// Returns true when the walk finds an error that reports itself a
+// timeout. An error that reports itself not a timeout ends the walk down
+// its own chain, before the errors it wraps, while the errors beside it,
+// as in a joined error, are still checked. Returns false for nil errors
+// or chains with no timeout indicators.
 //
 // Use this function when you need to distinguish timeout errors from
-// other types of temporary errors for specialized retry logic or
+// other types of temporary errors for specialised retry logic or
 // timeout-specific error handling.
 func IsTimeout(err error) bool {
-	is, _ := IsErrorFn2(CheckIsTimeout, err)
-	return is
+	return IsErrorFn3(CheckIsTimeout, err)
 }
