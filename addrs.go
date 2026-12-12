@@ -55,9 +55,10 @@ func asNetIP(addr netip.Addr) net.IP {
 }
 
 // GetIPAddresses returns a list of netip.Addr bound to the given
-// interfaces or all if none are given
+// interfaces or all if none are given. Where no address is bound, it
+// returns an empty, non-nil list.
 func GetIPAddresses(ifaces ...string) ([]netip.Addr, error) {
-	var out []netip.Addr
+	out := make([]netip.Addr, 0)
 
 	if len(ifaces) == 0 {
 		// all addresses
