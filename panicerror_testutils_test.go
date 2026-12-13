@@ -2,6 +2,17 @@ package core_test
 
 import "darvaza.org/core"
 
+// assertCapturedStack pins that pe carries frames where frames are
+// captured, and an empty stack where they are not.
+func assertCapturedStack(t core.T, pe *core.PanicError) {
+	t.Helper()
+	if canCaptureStack {
+		core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+	} else {
+		core.AssertEqual(t, 0, len(pe.CallStack()), "stack empty")
+	}
+}
+
 // assertUnreachablePanicShape pins that r is a *PanicError whose chain
 // assertUnreachableChain accepts. The PanicShape tests for the
 // MustNoError family share it, as their separate PanicUnreachableFrom
@@ -55,9 +66,10 @@ func assertPlainUnreachableShape(t core.T, r any) {
 //   - the top frame is wantFunc, through AssertMustTopFrame — catches
 //     a stack that lands inside the helper itself (skip too small) or
 //     skips past the wrapper (skip too large);
-//   - the captured stack has at least minDepth frames — guards
-//     against a future change that truncates the stack and makes
-//     the top-frame assertion vacuous.
+//   - the stack has at least minDepth frames — guards against a
+//     future change that truncates the stack and makes the
+//     top-frame assertion vacuous. Where frames are not captured,
+//     an empty stack passes unchecked.
 //
 // Both assertions are Must-* so a violation halts the test via
 // Fatal rather than logging silently. The t parameter is T (not
@@ -68,9 +80,10 @@ func assertTopFrameIs(t core.T, r any, wantFunc string, minDepth int) *core.Pani
 	core.AssertMustNotNil(t, r, "recovered value")
 	pe := core.AssertMustTypeIs[*core.PanicError](t, r,
 		"recovered value is *PanicError")
-	stack := pe.CallStack()
-	core.AssertMustTrue(t, len(stack) >= minDepth,
-		"stack depth >= %d (got %d)", minDepth, len(stack))
+	if stack := pe.CallStack(); canCaptureStack || len(stack) > 0 {
+		core.AssertMustTrue(t, len(stack) >= minDepth,
+			"stack depth >= %d (got %d)", minDepth, len(stack))
+	}
 	core.AssertMustTopFrame(t, pe, wantFunc, "top frame")
 	return pe
 }

@@ -44,10 +44,20 @@ func newFrameNameTestCase(name string, frame *core.Frame, expected string) frame
 }
 
 func frameNameTestCases() []frameNameTestCase {
-	return []frameNameTestCase{
-		newFrameNameTestCase("current function", core.Here(), "darvaza.org/core_test.frameNameTestCases"),
+	tcs := core.S(
 		newFrameNameTestCase("zero value", &core.Frame{}, ""),
+	)
+
+	if canCaptureStack {
+		tcs = append(tcs,
+			newFrameNameTestCase("current function", core.Here(), "darvaza.org/core_test.frameNameTestCases"),
+		)
+	} else {
+		tcs = append(tcs,
+			newFrameNameTestCase("current function", core.Here(), ""),
+		)
 	}
+	return tcs
 }
 
 func TestFrameName(t *testing.T) {
@@ -78,13 +88,23 @@ func newFramePkgNameTestCase(name string, frame *core.Frame, expected string) fr
 }
 
 func framePkgNameTestCases() []framePkgNameTestCase {
-	return []framePkgNameTestCase{
-		newFramePkgNameTestCase("current function", core.Here(), "darvaza.org/core_test"),
+	tcs := core.S(
 		newFramePkgNameTestCase("empty frame", &core.Frame{}, ""),
 		newFramePkgNameTestCase("no package frame", core.NewFrameForTest("func", "", 0), ""),
 		newFramePkgNameTestCase("dot separator", core.NewFrameForTest("pkg.func", "", 0), "pkg"),
 		newFramePkgNameTestCase("slash separator", core.NewFrameForTest("pkg/module.func", "", 0), "pkg/module"),
+	)
+
+	if canCaptureStack {
+		tcs = append(tcs,
+			newFramePkgNameTestCase("current function", core.Here(), "darvaza.org/core_test"),
+		)
+	} else {
+		tcs = append(tcs,
+			newFramePkgNameTestCase("current function", core.Here(), ""),
+		)
 	}
+	return tcs
 }
 
 // Test Frame.PkgName method (0% coverage)
@@ -97,8 +117,12 @@ func TestFrameFile(t *testing.T) {
 	frame := core.Here()
 	file := frame.File()
 
-	// Should contain the test file name
-	core.AssertContains(t, file, "stack_test.go", "frame file")
+	if canCaptureStack {
+		// Should contain the test file name
+		core.AssertContains(t, file, "stack_test.go", "frame file")
+	} else {
+		core.AssertEqual(t, "", file, "frame file")
+	}
 
 	// Test empty frame
 	emptyFrame := &core.Frame{}
@@ -170,11 +194,24 @@ func TestFramePkgFile(t *testing.T) {
 			*core.NewFrameForTest("example.com/pkg.GenericFunc[...]", "/src/generics.go", 0),
 			"example.com/pkg/generics.go",
 		),
-		newFramePkgFileTestCase(
-			"current test frame",
-			*core.Here(),
-			"darvaza.org/core_test/stack_test.go",
-		),
+	}
+
+	if canCaptureStack {
+		tests = append(tests,
+			newFramePkgFileTestCase(
+				"current test frame",
+				*core.Here(),
+				"darvaza.org/core_test/stack_test.go",
+			),
+		)
+	} else {
+		tests = append(tests,
+			newFramePkgFileTestCase(
+				"current test frame",
+				*core.Here(),
+				"",
+			),
+		)
 	}
 
 	core.RunTestCases(t, tests)
@@ -185,8 +222,12 @@ func TestFrameLine(t *testing.T) {
 	frame := core.Here()
 	line := frame.Line()
 
-	// Should have a valid line number (greater than 0)
-	core.AssertTrue(t, line > 0, "line %v positive", line)
+	if canCaptureStack {
+		// Should have a valid line number (greater than 0)
+		core.AssertTrue(t, line > 0, "line %v positive", line)
+	} else {
+		core.AssertEqual(t, 0, line, "frame line")
+	}
 
 	// Test empty frame
 	emptyFrame := &core.Frame{}

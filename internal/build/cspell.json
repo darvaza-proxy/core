@@ -73,6 +73,7 @@
     "subpackages",
     "subprojects",
     "testutils",
+    "tinygo",
     "toml",
     "TOOLSDIR",
     "tput",
@@ -82,6 +83,7 @@
     "Unreachablef",
     "Unwrappable",
     "waitgroup",
+    "wasip1",
     "Wrapf"
   ],
   "ignorePaths": [

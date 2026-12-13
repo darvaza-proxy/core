@@ -5,3 +5,9 @@ package core
 func NewPanicPayloadForTest() *PanicError {
 	return NewPanicError(0, ErrSentinelForTest)
 }
+
+// NewPanicErrorWithStackForTest builds a *PanicError carrying payload
+// and the given stack, in place of one captured from the runtime.
+func NewPanicErrorWithStackForTest(payload any, stack Stack) *PanicError {
+	return &PanicError{payload: payload, stack: stack}
+}

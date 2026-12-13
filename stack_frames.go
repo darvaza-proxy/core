@@ -1,6 +1,12 @@
+//go:build !tinygo
+
 package core
 
 import "runtime"
+
+// canCaptureStack tells whether the runtime reports call frames, so
+// the stacks captured here carry them.
+const canCaptureStack = true
 
 // frameForPC resolves pc, as runtime.Callers returns it. That is the
 // address after the call, which can sit on a later line than the call,

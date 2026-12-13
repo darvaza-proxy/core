@@ -850,6 +850,21 @@ pairs workers with a shutdown handler bounded by a grace period, offers
 * ~~SpinLock~~ Deprecated in favour of
   [darvaza.org/x/sync/spinlock][x-sync-spinlock]
 
+## TinyGo
+
+The package supports [TinyGo][tinygo]. TinyGo's runtime reports no call
+frames, so stack tracing captures nothing there:
+
+* `Here()` returns an empty `Frame`, `StackFrame()` returns nil, and
+  `StackTrace()` returns an empty `Stack`.
+* A `PanicError` carries an empty `CallStack()`.
+* `AssertTopFrame()` and `AssertMustTopFrame()` pass on an empty stack
+  without checking the top frame, and log that they did not.
+
+Outside js/wasm and wasip1/wasm, TinyGo's net package cannot list
+network interfaces, so `GetInterfacesNames()`, `GetIPAddresses()`,
+`GetNetIPAddresses()` and `GetStringIPAddresses()` return its error.
+
 ## Development
 
 **Requirements:** Go 1.25 or later
@@ -888,6 +903,7 @@ make tidy   # Format and tidy (run before committing)
 [rfc1035]: https://www.rfc-editor.org/rfc/rfc1035
 [rfc1123]: https://www.rfc-editor.org/rfc/rfc1123
 [slog]: https://pkg.go.dev/darvaza.org/slog
+[tinygo]: https://tinygo.org/
 [uts46]: https://www.unicode.org/reports/tr46/
 [x-cmp]: https://pkg.go.dev/darvaza.org/x/cmp
 [x-config]: https://pkg.go.dev/darvaza.org/x/config
