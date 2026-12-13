@@ -399,10 +399,10 @@ func runAssertTopFrameIs(r any, wantFunc string,
 
 // assertTopFrameIsTestCase exercises assertTopFrameIs across both the
 // happy path (valid input — wantFailed false) and each of the
-// precondition violations (wantFailed true). The positive row pins
+// precondition violations (wantFailed true). The positive rows pin
 // that the helper does not spuriously fail; the negative rows pin
 // that each Must-* check actually halts the MockT via Fatal when
-// violated. Without the positive row a regression like
+// violated. Without the positive rows a regression like
 // "assertTopFrameIs always calls Fatal" would pass the negative rows
 // silently. A passing row also states that the helper returns the
 // *PanicError it was given, and a failing one that it returns nothing.
@@ -442,29 +442,61 @@ func (tc assertTopFrameIsTestCase) Test(t *testing.T) {
 
 var _ core.TestCase = assertTopFrameIsTestCase{}
 
-func assertTopFrameIsTestCases(validPanic any) []assertTopFrameIsTestCase {
-	return []assertTopFrameIsTestCase{
-		newAssertTopFrameIsTestCase("valid input passes",
-			validPanic, "callMustNoError", 2, false),
+// newCallMustNoErrorPanic builds a *PanicError whose stack holds two
+// chosen frames, callMustNoError above recoverValidPanic, so the rows
+// that use it run the same whether or not frames are captured.
+func newCallMustNoErrorPanic() *core.PanicError {
+	stack := core.NewStackForTest(
+		"darvaza.org/core_test.callMustNoError",
+		"darvaza.org/core_test.recoverValidPanic",
+	)
+	return core.NewPanicErrorWithStackForTest(core.ErrSentinelForTest, stack)
+}
+
+// assertTopFrameIsTestCases lists the inputs assertTopFrameIs passes,
+// then the ones it fails. recovered is a panic recovered from
+// callMustNoError, whose stack is empty where frames are not
+// captured; an empty stack fails only where they are.
+func assertTopFrameIsTestCases(recovered any) []assertTopFrameIsTestCase {
+	chosen := newCallMustNoErrorPanic()
+	tcs := core.S(
+		newAssertTopFrameIsTestCase("chosen frames",
+			chosen, "callMustNoError", 2, false),
+		newAssertTopFrameIsTestCase("recovered panic",
+			recovered, "callMustNoError", 2, false),
+
 		newAssertTopFrameIsTestCase("nil recovered",
 			nil, "callMustNoError", 2, true),
 		newAssertTopFrameIsTestCase("non-PanicError type",
 			errOther, "callMustNoError", 2, true),
 		newAssertTopFrameIsTestCase("wrong frame name",
-			validPanic, "nonExistent", 2, true),
+			chosen, "nonExistent", 2, true),
 		newAssertTopFrameIsTestCase("depth too shallow",
-			validPanic, "callMustNoError", 9999, true),
+			chosen, "callMustNoError", 3, true),
+	)
+
+	if canCaptureStack {
+		tcs = append(tcs,
+			newAssertTopFrameIsTestCase("empty stack",
+				&core.PanicError{}, "callMustNoError", 2, true),
+		)
+	} else {
+		tcs = append(tcs,
+			newAssertTopFrameIsTestCase("empty stack",
+				&core.PanicError{}, "callMustNoError", 2, false),
+		)
 	}
+	return tcs
 }
 
 // TestAssertTopFrameIs is a meta-test pinning the full behaviour of
 // assertTopFrameIs: valid input passes silently, each precondition
-// violation halts the MockT via Fatal. Without the positive row a
+// violation halts the MockT via Fatal. Without the positive rows a
 // regression like "assertTopFrameIs always calls Fatal" would pass
 // the negative rows; without the negative rows a regression that
-// drops a check would pass the positive row.
+// drops a check would pass the positive rows.
 func TestAssertTopFrameIs(t *testing.T) {
-	validPanic := recoverValidPanic()
-	core.AssertMustNotNil(t, validPanic, "captured valid panic")
-	core.RunTestCases(t, assertTopFrameIsTestCases(validPanic))
+	recovered := recoverValidPanic()
+	core.AssertMustNotNil(t, recovered, "recovered panic")
+	core.RunTestCases(t, assertTopFrameIsTestCases(recovered))
 }

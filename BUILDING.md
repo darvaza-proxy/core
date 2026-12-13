@@ -1,5 +1,5 @@
 # Build System Documentation for Darvaza.org Projects
-<!-- cspell:words GOARCH wasip1 wasmtime -->
+<!-- cspell:words GOARCH wasmtime -->
 
 This document describes the shared build system architecture and usage patterns
 used across all darvaza.org projects. These guidelines ensure consistent build

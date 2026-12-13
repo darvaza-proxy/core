@@ -183,6 +183,20 @@ func TestAddrFromNetIP(t *testing.T) {
 	core.RunTestCases(t, addrFromNetIPTestCases)
 }
 
+// assertGetInterfacesNames returns the names GetInterfacesNames lists,
+// after asserting it succeeds where canListInterfaces is true and fails
+// where it is false.
+func assertGetInterfacesNames(t *testing.T) []string {
+	t.Helper()
+	names, err := core.GetInterfacesNames()
+	if canListInterfaces {
+		core.AssertMustNoError(t, err, "GetInterfacesNames")
+	} else {
+		core.AssertError(t, err, "GetInterfacesNames")
+	}
+	return names
+}
+
 // Test GetStringIPAddresses
 func TestGetStringIPAddresses(t *testing.T) {
 	// Since we can't easily mock net.InterfaceByName and net.InterfaceAddrs,
@@ -201,33 +215,35 @@ func testSpecificInvalidInterface(t *testing.T) {
 	core.AssertError(t, err, "invalid interface")
 }
 
-func testLoopbackInterface(t *testing.T) {
-	// Most systems have a loopback interface
-	loopbackNames := core.S("lo", "lo0", "Loopback Pseudo-Interface 1")
+// loopbackNames are the names a loopback interface goes by.
+var loopbackNames = core.S("lo", "lo0", "Loopback Pseudo-Interface 1")
 
-	var found bool
+// testLoopbackInterface asks for the addresses of each name a loopback
+// interface goes by. A listed one has at least one address (127.0.0.1
+// or ::1); one not listed is an error.
+func testLoopbackInterface(t *testing.T) {
+	listed := assertGetInterfacesNames(t)
+
 	for _, name := range loopbackNames {
 		addrs, err := core.GetStringIPAddresses(name)
-		if err == nil {
-			found = true
-			// Should have at least one address (127.0.0.1 or ::1)
-			core.AssertTrue(t, len(addrs) > 0, "loopback addresses")
-			break
+		if core.SliceContains(listed, name) {
+			core.AssertNoError(t, err, "%q", name)
+			core.AssertTrue(t, len(addrs) > 0, "%q addresses", name)
+		} else {
+			core.AssertError(t, err, "%q", name)
 		}
-	}
-
-	if !found {
-		t.Skip("No loopback interface found on this system")
 	}
 }
 
 func testAllStringInterfaces(t *testing.T) {
 	addrs, err := core.GetStringIPAddresses()
-	if err != nil {
-		// Some systems might not have any interfaces
-		t.Logf("Got error (possibly no interfaces): %v", err)
+	if !canListInterfaces {
+		core.AssertError(t, err, "GetStringIPAddresses")
+		core.AssertEqual(t, 0, len(addrs), "addresses")
 		return
 	}
+
+	core.AssertMustNoError(t, err, "GetStringIPAddresses")
 
 	// At least check it returns a slice (could be empty)
 	core.AssertNotNil(t, addrs, "addresses")
@@ -247,11 +263,13 @@ func TestGetNetIPAddresses(t *testing.T) {
 
 func testAllNetIPInterfaces(t *testing.T) {
 	addrs, err := core.GetNetIPAddresses()
-	if err != nil {
-		// Some systems might not have any interfaces
-		t.Logf("Got error (possibly no interfaces): %v", err)
+	if !canListInterfaces {
+		core.AssertError(t, err, "GetNetIPAddresses")
+		core.AssertEqual(t, 0, len(addrs), "addresses")
 		return
 	}
+
+	core.AssertMustNoError(t, err, "GetNetIPAddresses")
 
 	// At least check it returns a slice (could be empty)
 	core.AssertNotNil(t, addrs, "addresses")
@@ -275,11 +293,13 @@ func TestGetIPAddresses(t *testing.T) {
 
 func testAllIPAddressInterfaces(t *testing.T) {
 	addrs, err := core.GetIPAddresses()
-	if err != nil {
-		// Some systems might not have any interfaces
-		t.Logf("Got error (possibly no interfaces): %v", err)
+	if !canListInterfaces {
+		core.AssertError(t, err, "GetIPAddresses")
+		core.AssertEqual(t, 0, len(addrs), "addresses")
 		return
 	}
+
+	core.AssertMustNoError(t, err, "GetIPAddresses")
 
 	// At least check it returns a slice (could be empty)
 	core.AssertNotNil(t, addrs, "addresses")
@@ -290,16 +310,13 @@ func testAllIPAddressInterfaces(t *testing.T) {
 	}
 }
 
+// testMultipleInterfacesWithError asks for the addresses of every
+// listed interface and an invalid one, which is an error.
 func testMultipleInterfacesWithError(t *testing.T) {
-	// Try with one valid and one invalid interface
-	ifaces, err := core.GetInterfacesNames()
-	if err != nil || len(ifaces) == 0 {
-		t.Skip("No interfaces available for testing")
-	}
+	ifaces := append(assertGetInterfacesNames(t), "invalid-interface-name")
 
-	// Mix valid and invalid interface names
-	_, err = core.GetIPAddresses(ifaces[0], "invalid-interface-name")
-	core.AssertError(t, err, "mixed valid and invalid interfaces")
+	_, err := core.GetIPAddresses(ifaces...)
+	core.AssertError(t, err, "listed and invalid interfaces")
 }
 
 // Test GetInterfacesNames
@@ -345,28 +362,40 @@ func (tc getInterfacesNamesTestCase) Test(t *testing.T) {
 }
 
 func TestGetInterfacesNames(t *testing.T) {
+	if !canListInterfaces {
+		names, err := core.GetInterfacesNames()
+		core.AssertError(t, err, "GetInterfacesNames")
+		core.AssertNil(t, names, "interface names")
+		return
+	}
+
 	core.RunTestCases(t, getInterfacesNamesTestCases)
 
 	// Additional test: verify exclusion actually works
 	t.Run("exclusion removes interfaces", testExclusionRemovesInterfaces)
 }
 
+// testExclusionRemovesInterfaces excludes each listed interface in
+// turn, then every one but the loopback, which is kept.
 func testExclusionRemovesInterfaces(t *testing.T) {
-	all, err := core.GetInterfacesNames()
-	if err != nil || len(all) == 0 {
-		t.Skip("No interfaces available for testing")
+	all := assertGetInterfacesNames(t)
+
+	for _, excluded := range all {
+		filtered, err := core.GetInterfacesNames(excluded)
+		core.AssertMustNoError(t, err, "GetInterfacesNames(%q)", excluded)
+		core.AssertFalse(t, core.SliceContains(filtered, excluded), "contains interface %q", excluded)
 	}
 
-	// Exclude the first interface
-	excluded := all[0]
-	filtered, err := core.GetInterfacesNames(excluded)
-	core.AssertMustNoError(t, err, "GetInterfacesNames")
+	for _, loopback := range loopbackNames {
+		if !core.SliceContains(all, loopback) {
+			continue
+		}
 
-	// Should have one less interface
-	core.AssertEqual(t, len(all)-1, len(filtered), "interface count")
-
-	// Verify the excluded interface is not present
-	core.AssertFalse(t, core.SliceContains(filtered, excluded), "contains interface %q", excluded)
+		others := core.SliceMinus(all, core.S(loopback))
+		filtered, err := core.GetInterfacesNames(others...)
+		core.AssertMustNoError(t, err, "GetInterfacesNames(all but %q)", loopback)
+		core.AssertTrue(t, core.SliceContains(filtered, loopback), "contains interface %q", loopback)
+	}
 }
 
 // Benchmarks

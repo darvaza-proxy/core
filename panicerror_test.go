@@ -85,7 +85,7 @@ func (tc panicErrorMethodsTestCase) Test(t *testing.T) {
 	pe := core.NewPanicError(0, tc.payload)
 
 	core.AssertEqual(t, "panic: "+tc.wantMsg, pe.Error(), "message")
-	core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+	assertCapturedStack(t, pe)
 
 	got := pe.Recovered()
 	if tc.wantConverted {
@@ -299,7 +299,7 @@ func (tc panicTestCase) Name() string {
 func (tc panicTestCase) Test(t *testing.T) {
 	defer func() {
 		pe := core.AssertMustTypeIs[*core.PanicError](t, recover(), "recovered")
-		core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+		assertCapturedStack(t, pe)
 
 		got := pe.Recovered()
 		if tc.wantConverted {
@@ -457,7 +457,7 @@ func (tc panicfTestCase) Test(t *testing.T) {
 		pe := core.AssertMustTypeIs[*core.PanicError](t, recover(), "recovered")
 		err := core.AssertMustTypeIs[error](t, pe.Recovered(), "payload is an error")
 		core.AssertEqual(t, tc.wantMsg, err.Error(), "payload message")
-		core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+		assertCapturedStack(t, pe)
 	}()
 
 	core.Panicf(tc.format, tc.args...)
@@ -583,7 +583,7 @@ func (tc newUnreachableErrorTestCase) Test(t *testing.T) {
 
 	core.AssertMustNotNil(t, result, "result")
 	pe := core.AssertMustTypeIs[*core.PanicError](t, result, "result is *PanicError")
-	core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+	assertCapturedStack(t, pe)
 
 	core.AssertErrorIs(t, result, core.ErrUnreachable, "ErrUnreachable in chain")
 	core.AssertNotErrorIs(t, result, core.ErrUnrelatedForTest, "unrelated error absent")

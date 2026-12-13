@@ -3,6 +3,7 @@ package core_test
 import (
 	"fmt"
 	"math"
+	"reflect"
 	"testing"
 
 	"darvaza.org/core"
@@ -105,14 +106,17 @@ func TestTypeNameOf(t *testing.T) {
 }
 
 // TestTypeNameOfAllocs states that a value passed to TypeNameOf stays on
-// the caller's stack.
+// the caller's stack: TypeNameOf allocates as many times as reflect
+// does to name the same type without taking a value.
 func TestTypeNameOfAllocs(t *testing.T) {
 	v := [2]uint64{1, 2}
 
-	var name string
-	allocs := testing.AllocsPerRun(100, func() { name = core.TypeNameOf(v) })
-	core.AssertEqual(t, "[2]uint64", name, "name")
-	core.AssertEqual(t, 0.0, allocs, "allocations")
+	var reflectName, typeNameOf string
+	reflectAllocs := testing.AllocsPerRun(100, func() { reflectName = reflect.TypeFor[[2]uint64]().String() })
+	typeNameOfAllocs := testing.AllocsPerRun(100, func() { typeNameOf = core.TypeNameOf(v) })
+	core.AssertEqual(t, "[2]uint64", reflectName, "reflect")
+	core.AssertEqual(t, "[2]uint64", typeNameOf, "TypeNameOf")
+	core.AssertEqual(t, reflectAllocs, typeNameOfAllocs, "allocations, against reflect")
 }
 
 // coalesceTestCase tests Coalesce function with generic type support

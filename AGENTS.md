@@ -64,6 +64,33 @@ full toolchain.
 - Test execution flags and the generated `test` rule are documented in
   [BUILDING.md → Test Execution Options](BUILDING.md#test-execution-options).
 
+## TinyGo
+
+The package supports TinyGo. TinyGo's runtime reports no call frames,
+so the code that captures them builds only without the `tinygo` tag:
+
+- `stack_frames.go` (`!tinygo`) captures frames from the runtime;
+  `stack_frames_tinygo.go` (`tinygo`) provides `Here`, `StackFrame` and
+  `StackTrace` that capture nothing.
+- `canCaptureStack` states, per build, whether frames are captured. The
+  package defines it beside the capture code, for `AssertTopFrame`;
+  `core_test` defines its own in `stack_frames_testutils*_test.go`.
+- A test that states a captured frame goes in a `!tinygo` file. Where
+  only part of a test depends on frames, such as a row of a table or a
+  check that a stack was captured, that part states the captured result
+  where `canCaptureStack` is true and the empty one where it is false.
+  A test of what is done with frames can build its stack with
+  `NewStackForTest`, so it runs the same in every build.
+
+Outside js/wasm and wasip1/wasm, TinyGo's net package cannot list
+network interfaces. `canListInterfaces`, defined per build in
+`addrs_testutils*_test.go`, states whether it can; a test that lists
+interfaces or their addresses asserts the error where it is false.
+
+`make tidy` lints the default build only; check `tinygo` files with
+`make vet GOVET_FLAGS='-tags=tinygo'`, which compiles the package and its
+tests with them.
+
 ## Build & Tooling Reference
 
 This repo uses the shared darvaza.org build system. Most-used commands:
