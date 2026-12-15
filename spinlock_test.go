@@ -160,12 +160,13 @@ func (tc spinLockUnlockTestCase) Name() string {
 }
 
 func (tc spinLockUnlockTestCase) Test(t *testing.T) {
-	sl := tc.setup()
+	err := callSpinLockUnlock(tc.setup())
 
 	if tc.shouldPanic {
-		core.AssertPanic(t, func() { sl.Unlock() }, "invalid SpinLock.Unlock", "Unlock unlocked")
+		core.AssertErrorIs(t, err, core.ErrInvalidSpinLockUnlockForTest, "Unlock unlocked")
+		core.AssertTopFrame(t, err, "callSpinLockUnlock", "top frame")
 	} else {
-		core.AssertNoPanic(t, func() { sl.Unlock() }, "Unlock locked")
+		core.AssertNoError(t, err, "Unlock locked")
 	}
 }
 
@@ -173,19 +174,67 @@ func TestSpinLockUnlock(t *testing.T) {
 	core.RunTestCases(t, spinLockUnlockTestCases)
 }
 
-func testSpinLockNilTryLock(t *testing.T) {
-	var sl *core.SpinLock
-	core.AssertPanic(t, func() { sl.TryLock() }, nil, "nil TryLock")
+// callSpinLockTryLock calls sl.TryLock and returns what it panics with.
+// Named, so the stack of the panic it recovers starts in it.
+func callSpinLockTryLock(sl *core.SpinLock) (recovered error) {
+	defer func() {
+		if e := core.AsRecovered(recover()); e != nil {
+			recovered = e
+		}
+	}()
+
+	sl.TryLock()
+	return nil
 }
 
-func testSpinLockNilUnlock(t *testing.T) {
-	var sl *core.SpinLock
-	core.AssertPanic(t, func() { sl.Unlock() }, nil, "nil Unlock")
+// callSpinLockLock calls sl.Lock and returns what it panics with.
+// Named, so the stack of the panic it recovers starts in it.
+func callSpinLockLock(sl *core.SpinLock) (recovered error) {
+	defer func() {
+		if e := core.AsRecovered(recover()); e != nil {
+			recovered = e
+		}
+	}()
+
+	sl.Lock()
+	return nil
+}
+
+// callSpinLockUnlock calls sl.Unlock and returns what it panics with.
+// Named, so the stack of the panic it recovers starts in it.
+func callSpinLockUnlock(sl *core.SpinLock) (recovered error) {
+	defer func() {
+		if e := core.AsRecovered(recover()); e != nil {
+			recovered = e
+		}
+	}()
+
+	sl.Unlock()
+	return nil
+}
+
+func runTestSpinLockNilTryLock(t *testing.T) {
+	err := callSpinLockTryLock(nil)
+	core.AssertErrorIs(t, err, core.ErrNilReceiver, "nil TryLock")
+	core.AssertTopFrame(t, err, "callSpinLockTryLock", "top frame")
+}
+
+func runTestSpinLockNilLock(t *testing.T) {
+	err := callSpinLockLock(nil)
+	core.AssertErrorIs(t, err, core.ErrNilReceiver, "nil Lock")
+	core.AssertTopFrame(t, err, "callSpinLockLock", "top frame")
+}
+
+func runTestSpinLockNilUnlock(t *testing.T) {
+	err := callSpinLockUnlock(nil)
+	core.AssertErrorIs(t, err, core.ErrNilReceiver, "nil Unlock")
+	core.AssertTopFrame(t, err, "callSpinLockUnlock", "top frame")
 }
 
 func TestSpinLockNilReceiver(t *testing.T) {
-	t.Run("nil TryLock", testSpinLockNilTryLock)
-	t.Run("nil Unlock panic", testSpinLockNilUnlock)
+	t.Run("nil TryLock", runTestSpinLockNilTryLock)
+	t.Run("nil Lock", runTestSpinLockNilLock)
+	t.Run("nil Unlock", runTestSpinLockNilUnlock)
 }
 
 func TestSpinLockConcurrency(t *testing.T) {
