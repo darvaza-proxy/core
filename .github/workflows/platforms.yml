@@ -149,7 +149,7 @@ jobs:
     - uses: actions/setup-node@v7
       if: matrix.goos == 'js'
       with:
-        node-version: '24'
+        node-version: '26'
     - uses: bytecodealliance/actions/wasmtime/setup@v1
       if: matrix.goos == 'wasip1'
       with:
