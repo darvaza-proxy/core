@@ -2,40 +2,69 @@ package core
 
 import (
 	"context"
+	"errors"
 	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
 )
 
-// SpinLock is a simple CompareAndSwap locking mechanism.
+// SpinLock is a simple CompareAndSwap locking mechanism. Its methods
+// panic with [ErrNilReceiver] on a nil receiver.
 //
 // Deprecated: Use darvaza.org/x/sync/spinlock instead.
 type SpinLock uint32
 
-func (sl *SpinLock) ptr() *uint32 {
+// errInvalidSpinLockUnlock is what Unlock panics with on a SpinLock that
+// is not locked.
+var errInvalidSpinLockUnlock = errors.New("unlock of unlocked SpinLock")
+
+// panicNilSpinLock panics with [ErrNilReceiver], its stack starting at
+// the caller of the SpinLock method calling it. It stays out of line so
+// that TryLock, which shares it with Lock, is cheap enough to inline
+// into its callers.
+//
+//go:noinline
+func panicNilSpinLock() {
+	PanicFrom(2, ErrNilReceiver)
+}
+
+// panicSpinLockUnlock panics with [ErrNilReceiver] for a nil sl, and
+// with errInvalidSpinLockUnlock otherwise, its stack starting at the
+// caller of Unlock. It stays out of line so that Unlock is cheap enough
+// to inline into its callers.
+//
+//go:noinline
+func panicSpinLockUnlock(sl *SpinLock) {
+	err := errInvalidSpinLockUnlock
 	if sl == nil {
-		return nil
+		err = ErrNilReceiver
 	}
-	return (*uint32)(sl)
+	PanicFrom(2, err)
 }
 
 // TryLock attempts to acquire the lock
 func (sl *SpinLock) TryLock() bool {
-	return atomic.CompareAndSwapUint32(sl.ptr(), 0, 1)
+	if sl == nil {
+		panicNilSpinLock()
+	}
+	return atomic.CompareAndSwapUint32((*uint32)(sl), 0, 1)
 }
 
 // Lock blocks until it can acquire the lock
 func (sl *SpinLock) Lock() {
-	for !sl.TryLock() {
+	if sl == nil {
+		panicNilSpinLock()
+	}
+	for !atomic.CompareAndSwapUint32((*uint32)(sl), 0, 1) {
 		runtime.Gosched() // yield
 	}
 }
 
-// Unlock releases the lock
+// Unlock releases the lock. It panics if the SpinLock is not locked.
 func (sl *SpinLock) Unlock() {
-	if !atomic.CompareAndSwapUint32(sl.ptr(), 1, 0) {
-		panic("invalid SpinLock.Unlock")
+	if sl == nil || !atomic.CompareAndSwapUint32((*uint32)(sl), 1, 0) {
+		panicSpinLockUnlock(sl)
 	}
 }
 
