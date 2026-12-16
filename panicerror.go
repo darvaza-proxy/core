@@ -12,8 +12,8 @@ var (
 	_ CallStacker = (*PanicError)(nil)
 )
 
-// PanicError is an error to be sent via panic, ideally
-// to be caught using slog.Recover()
+// PanicError is an error to be sent via panic, pairing a payload with
+// the call stack where it was raised.
 type PanicError struct {
 	payload any
 	stack   Stack
