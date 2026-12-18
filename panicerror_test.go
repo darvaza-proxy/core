@@ -790,6 +790,17 @@ func TestPanicErrorUnwrap(t *testing.T) {
 	core.RunTestCases(t, panicErrorUnwrapTestCases())
 }
 
+// A nil PanicError carries nothing: it reads as a panic with a nil
+// payload, has no payload and no stack, and unwraps to nil.
+func TestPanicErrorNilReceiver(t *testing.T) {
+	var pe *core.PanicError
+
+	core.AssertEqual(t, "panic: <nil>", pe.Error(), "Error")
+	core.AssertNil(t, pe.Unwrap(), "Unwrap")
+	core.AssertNil(t, pe.Recovered(), "Recovered")
+	core.AssertNil(t, pe.CallStack(), "CallStack")
+}
+
 func TestNewPanicErrorf(t *testing.T) {
 	core.RunTestCases(t, newPanicErrorfTestCases)
 }
