@@ -993,6 +993,8 @@ func unwrapBranchesTestCases() []unwrapBranchesTestCase {
 	return core.S(
 		newUnwrapBranchesTestCase("Unwrap []error branch",
 			&core.CompoundError{Errs: []error{inner}}, []error{inner}),
+		newUnwrapBranchesTestCase("nil CompoundError",
+			(*core.CompoundError)(nil), nil),
 		newUnwrapBranchesTestCase("Errors() branch",
 			&errorsOnlyError{errs: []error{inner}}, []error{inner}),
 		newUnwrapBranchesTestCase("Unwrap error branch",
