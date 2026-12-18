@@ -34,9 +34,12 @@ func NewCompoundError(errs ...error) *CompoundError {
 	return w
 }
 
+// Error joins the messages of the contained errors, one per line, and
+// returns an empty string for a nil receiver.
 func (w *CompoundError) Error() string {
-	s := make([]string, 0, len(w.Errs))
-	for _, err := range w.Errs {
+	errs := w.Errors()
+	s := make([]string, 0, len(errs))
+	for _, err := range errs {
 		if err != nil {
 			s = append(s, err.Error())
 		}
@@ -45,14 +48,17 @@ func (w *CompoundError) Error() string {
 	return strings.Join(s, "\n")
 }
 
-// Errors returns the contained slice of errors
+// Errors returns the contained slice of errors, nil for a nil receiver.
 func (w *CompoundError) Errors() []error {
+	if w == nil {
+		return nil
+	}
 	return w.Errs
 }
 
-// Unwrap returns the contained slice of errors
+// Unwrap returns the contained slice of errors, nil for a nil receiver.
 func (w *CompoundError) Unwrap() []error {
-	return w.Errs
+	return w.Errors()
 }
 
 // OK tells when there are no errors stored
