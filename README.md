@@ -518,8 +518,8 @@ Stack tracing utilities for debugging, error reporting, and call context:
 
 #### Frame Capture
 
-* `Here()` - capture the current stack frame where called. Returns nil if
-  capture fails. Useful for immediate calling context.
+* `Here()` - capture the current stack frame where called. Useful for
+  immediate calling context.
 * `StackFrame(skip)` - capture a specific frame in the call stack, skipping
   the specified number of levels. Returns nil if insufficient frames.
 

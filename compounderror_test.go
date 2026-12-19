@@ -261,9 +261,9 @@ func TestCompoundErrorAsError(t *testing.T) {
 	core.RunTestCases(t, compoundErrorAsErrorTestCases)
 }
 
-// A nil receiver holds no errors, so the three emptiness accessors agree on
-// it. The table above cannot state this: its Test body builds the receiver.
-// AsError dereferenced it before OK did the guarding for both.
+// A nil receiver holds no errors: the emptiness accessors agree on it,
+// it has no text, and it lists and unwraps to no errors. The table above
+// cannot state this: its Test body builds the receiver.
 func TestCompoundErrorNilReceiver(t *testing.T) {
 	var ce *core.CompoundError
 
@@ -271,6 +271,9 @@ func TestCompoundErrorNilReceiver(t *testing.T) {
 	core.AssertTrue(t, ce.Ok(), "Ok")
 	core.AssertNil(t, ce.AsError(), "AsError")
 	core.AssertNil(t, core.AsError(ce), "core.AsError")
+	core.AssertEqual(t, "", ce.Error(), "Error")
+	core.AssertNil(t, ce.Errors(), "Errors")
+	core.AssertNil(t, ce.Unwrap(), "Unwrap")
 }
 
 type compoundErrorAppendErrorTestCase struct {
