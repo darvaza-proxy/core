@@ -82,7 +82,7 @@ func TestWaitGroupGoPanic(t *testing.T) {
 	pe := core.AssertMustErrorAs[*core.PanicError](t, wg.Wait(), "error")
 	payload := core.AssertMustTypeIs[error](t, pe.Recovered(), "payload is an error")
 	core.AssertEqual(t, "worker panic", payload.Error(), "payload")
-	core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+	assertCapturedStack(t, pe)
 }
 
 // waitGroupGoCatchTestCase states what the catch function leaves for
@@ -174,7 +174,7 @@ func TestWaitGroupGoCatchPanic(t *testing.T) {
 	pe := core.AssertMustErrorAs[*core.PanicError](t, err, "error")
 	payload := core.AssertMustTypeIs[error](t, pe.Recovered(), "payload is an error")
 	core.AssertEqual(t, "catch panic", payload.Error(), "payload")
-	core.AssertTrue(t, len(pe.CallStack()) > 0, "stack captured")
+	assertCapturedStack(t, pe)
 }
 
 // waitGroupOnErrorTestCase states what the OnError filter leaves for
