@@ -12,33 +12,42 @@ var (
 	_ CallStacker = (*PanicError)(nil)
 )
 
-// PanicError is an error to be sent via panic, ideally
-// to be caught using slog.Recover()
+// PanicError is an error to be sent via panic, pairing a payload with
+// the call stack where it was raised.
 type PanicError struct {
 	payload any
 	stack   Stack
 }
 
-// Error returns the payload as a string
+// Error returns the payload as text, prefixed with "panic: ". A nil
+// receiver reads as a nil payload.
 func (p *PanicError) Error() string {
-	return fmt.Sprintf("panic: %v", p.payload)
+	return fmt.Sprintf("panic: %v", p.Recovered())
 }
 
-// Unwrap returns the payload if it's an error
+// Unwrap returns the payload if it's an error, nil otherwise or for a
+// nil receiver.
 func (p *PanicError) Unwrap() error {
-	if err, ok := p.payload.(error); ok {
+	if err, ok := p.Recovered().(error); ok {
 		return err
 	}
 	return nil
 }
 
-// Recovered returns the payload of the panic
+// Recovered returns the payload of the panic, nil for a nil receiver.
 func (p *PanicError) Recovered() any {
+	if p == nil {
+		return nil
+	}
 	return p.payload
 }
 
-// CallStack returns the call stack associated to this panic() event
+// CallStack returns the call stack associated with this panic() event,
+// nil for a nil receiver.
 func (p *PanicError) CallStack() Stack {
+	if p == nil {
+		return nil
+	}
 	return p.stack
 }
 
