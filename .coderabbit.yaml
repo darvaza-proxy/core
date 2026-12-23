@@ -7,10 +7,13 @@ reviews:
       instructions: >-
         Tests follow TESTING.md and TESTING_core.md at the repository
         root: tables of two or more rows use a named case type, a
-        factory taking fields in semantic order, a `var _ TestCase`
-        assertion and `RunTestCases`; assertions use `Assert*` rather
-        than `t.Errorf`; test files stay in package core rather than
-        core_test.
+        factory taking fields in semantic order, a `var _ core.TestCase`
+        assertion and `core.RunTestCases`; assertions use `core.Assert*`
+        rather than `t.Errorf`, except where TESTING_core.md asks for
+        plain checks; test code is in package core_test, and test code
+        that needs an unexported name is in package core, in a file named
+        `*_internal_test.go`, where core's names are written without the
+        `core.` qualifier.
   auto_review:
     ignore_title_keywords:
       - WIP
