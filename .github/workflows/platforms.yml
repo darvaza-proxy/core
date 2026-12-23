@@ -19,7 +19,8 @@ defaults:
 
 jobs:
   # Linux gates. The macOS, Windows, WebAssembly and TinyGo jobs below
-  # wait on these, so a cross-compile or Linux failure skips them entirely.
+  # wait on these, so a cross-compile, tidy or Linux failure skips them
+  # entirely.
   vet:
     name: vet (${{ matrix.goos }})
     runs-on: ubuntu-latest
@@ -29,23 +30,30 @@ jobs:
       fail-fast: false
       matrix:
         # Linux is vetted by the build workflow's tidy step; here we only
-        # need the non-host targets cross-compiled.
+        # need the non-host targets cross-compiled, and tidied where files
+        # are specific to the target.
         include:
           - goos: windows
             goarch: amd64
+            tidy: true
           - goos: darwin
-            goarch: amd64
+            goarch: arm64
+            tidy: true
           - goos: js
             goarch: wasm
           - goos: wasip1
             goarch: wasm
     steps:
     - uses: actions/checkout@v7
+    # The jobs that run tidy share a cache of their own, as it holds the
+    # linters. Its key includes the Makefile, which selects their versions.
     - uses: actions/setup-go@v7
       with:
         go-version: '1.27'
         cache: true
-        cache-dependency-path: '**/go.sum'
+        cache-dependency-path: |
+          **/go.sum
+          ${{ matrix.tidy && 'Makefile' || '' }}
     # make vet compiles every module's packages and tests for the target
     # GOOS and GOARCH via `go vet`, without running them — the cheap
     # cross-compile check that gates the jobs below.
@@ -54,6 +62,23 @@ jobs:
         GOOS: ${{ matrix.goos }}
         GOARCH: ${{ matrix.goarch }}
       run: make vet
+    # With GOOS and GOARCH set, tidy lints the files specific to that
+    # target, which the build workflow's tidy skips. The Makefile starts
+    # the linters with go run, which would build them for the target too;
+    # HOST_RUN builds them for the runner and passes the target on. make
+    # expands the $(…) references. git diff --exit-code fails, printing
+    # the patch, on any change tidy makes.
+    - name: Tidy leaves no changes
+      if: matrix.tidy
+      env:
+        GOOS: ${{ matrix.goos }}
+        GOARCH: ${{ matrix.goarch }}
+        HOST_RUN: env -u GOOS -u GOARCH go run -exec 'env GOOS=$(GOOS) GOARCH=$(GOARCH)'
+        GOLANGCI_LINT: $(HOST_RUN) $(GOLANGCI_LINT_URL)
+        REVIVE: $(HOST_RUN) $(REVIVE_URL)
+      run: |
+        make tidy
+        git diff --exit-code
 
   linux-test:
     name: linux-test (${{ matrix.go-version }})
@@ -89,20 +114,60 @@ jobs:
     - name: Run tests with race detection
       run: make race
 
-  test:
-    name: test (${{ matrix.os }}, ${{ matrix.go-version }})
+  # One job covers every Go version, as macOS runners are scarce. It stops
+  # at the first failure, which frees the runner.
+  macos-test:
+    name: test (macos-latest)
+    needs: [vet, linux-test, linux-race]
+    runs-on: macos-latest
+    if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
+    # macOS ships BSD userland; the build scripts need the GNU variants,
+    # which the job installs.
+    env:
+      GREP: ggrep
+      SED: gsed
+      SORT: gsort
+      XARGS: gxargs
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install GNU tools
+      run: brew install coreutils findutils gnu-sed grep
+    # One cache serves every Go version, saved when the job succeeds and
+    # the key is new.
+    - name: Set up Go 1.27
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.27'
+        cache: true
+        cache-dependency-path: '**/go.sum'
+    - name: Run tests (1.27)
+      run: make test
+    - name: Run tests with race detection (1.27)
+      run: make race
+    - name: Set up Go 1.26
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.26'
+        cache: false
+    - name: Run tests (1.26)
+      run: make test
+    - name: Set up Go 1.25
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.25'
+        cache: false
+    - name: Run tests (1.25)
+      run: make test
+
+  windows-test:
+    name: test (windows-latest, ${{ matrix.go-version }})
     needs: [vet, linux-test]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
         go-version: ['1.25', '1.26', '1.27']
-        include:
-          # macOS runners use the GNU tools installed below.
-          - os: macos-latest
-            make_args: SED=gsed GREP=ggrep SORT=gsort XARGS=gxargs
     steps:
     - uses: actions/checkout@v7
     - name: Set up Go ${{ matrix.go-version }}
@@ -111,22 +176,8 @@ jobs:
         go-version: ${{ matrix.go-version }}
         cache: true
         cache-dependency-path: '**/go.sum'
-    # macOS ships BSD userland; the build scripts need the GNU variants.
-    - name: Install GNU tools (macOS)
-      if: runner.os == 'macOS'
-      run: brew install coreutils findutils gnu-sed grep
     - name: Run tests
-      run: make test ${{ matrix.make_args }}
-    # Reuse the test boxes rather than spend runners on a tidy job. The
-    # linter version is selected per Go version, so run tidy on every
-    # cell: each tier enforces its own rules, and the versions diverge
-    # again over time. This also lints the darwin/windows loader files
-    # golangci-lint skips off-platform. git diff --exit-code then fails,
-    # printing the patch, on any change.
-    - name: Tidy leaves no changes
-      run: |
-        make tidy ${{ matrix.make_args }}
-        git diff --exit-code
+      run: make test
 
   wasm-test:
     name: test (${{ matrix.goos }}/wasm, ${{ matrix.go-version }})
@@ -205,19 +256,11 @@ jobs:
     - name: Run tests
       run: make test GO=tinygo
 
-  race:
-    name: race (${{ matrix.os }})
+  windows-race:
+    name: race (windows-latest)
     needs: [vet, linux-race]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-        include:
-          # macOS runners use the GNU tools installed below.
-          - os: macos-latest
-            make_args: SED=gsed GREP=ggrep SORT=gsort XARGS=gxargs
     steps:
     - uses: actions/checkout@v7
     - name: Set up Go
@@ -226,9 +269,5 @@ jobs:
         go-version: '1.27'
         cache: true
         cache-dependency-path: '**/go.sum'
-    # macOS ships BSD userland; the build scripts need the GNU variants.
-    - name: Install GNU tools (macOS)
-      if: runner.os == 'macOS'
-      run: brew install coreutils findutils gnu-sed grep
     - name: Run tests with race detection
-      run: make race ${{ matrix.make_args }}
+      run: make race

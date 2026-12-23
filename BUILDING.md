@@ -329,12 +329,13 @@ GitHub Actions workflows provide:
 
 - **Build Testing**: Tests across Go 1.25, 1.26 and 1.27.
 - **Cross-platform Testing**: `platforms.yml` vets the windows, darwin,
-  js/wasm and wasip1/wasm targets. It runs the test and race suites
-  natively on Linux, macOS and Windows, and the test suite on js/wasm
-  under Node.js and on wasip1/wasm under wasmtime. TinyGo builds and
-  runs the test suite on Linux. The macOS, Windows, WebAssembly and
-  TinyGo jobs are gated behind the Linux ones, so a cross-compile or
-  Linux failure skips them.
+  js/wasm and wasip1/wasm targets from Linux, and runs `make tidy` for
+  windows and darwin, to lint the files specific to them. It runs the
+  test and race suites natively on Linux, macOS and Windows, and the
+  test suite on js/wasm under Node.js and on wasip1/wasm under wasmtime.
+  TinyGo builds and runs the test suite on Linux. The macOS, Windows,
+  WebAssembly and TinyGo jobs are gated behind the Linux ones, so a
+  cross-compile, tidy or Linux failure skips them.
 - **Coverage Reporting**: Automatic Codecov uploads.
 - **Dependency Updates**: Automated Renovate PRs.
 - **Branch Protection**: Ignores WIP branches.
