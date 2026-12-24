@@ -16,6 +16,11 @@
     {
       "matchDatasources": ["go"],
       "constraintsFiltering": "strict"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["go"],
+      "enabled": false
     }
   ],
   "postUpdateOptions": [

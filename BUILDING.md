@@ -255,7 +255,10 @@ Comprehensive Go code analysis via `.golangci.yml`:
 Automated dependency updates:
 
 - Extends Renovate's recommended configuration.
-- Restricts Go version updates to supported versions.
+- Keeps `go.mod` on Go 1.25, the project's minimum, and offers only the
+  module updates that support it. Raising the minimum is the project's
+  decision.
+- Leaves the Go versions in the workflows to be updated by hand.
 - Runs `go mod tidy` after updates.
 - JSON schema validation for configuration.
 
