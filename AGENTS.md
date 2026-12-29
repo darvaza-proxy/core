@@ -37,7 +37,8 @@ full toolchain.
   `golang.org/x` packages.
 - **Generic programming**: extensive use of Go generics for type-safe
   utilities.
-- **Single package**: everything is in the `core` package; no subpackages.
+- **Single package**: the library is the `core` package; no subpackages.
+  Build tools written in Go are `main` packages under `internal/build/`.
 
 ### Major Components
 

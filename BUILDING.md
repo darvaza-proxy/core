@@ -20,7 +20,7 @@ project independence.
 The build system consists of these key elements:
 
 1. **Shared Makefile** (`/Makefile`) - Main build orchestration.
-2. **Internal Build Tools** (`/internal/build/`) - Shell scripts and
+2. **Internal Build Tools** (`/internal/build/`) - Shell scripts, Go tools and
    configurations.
 3. **Configuration Files** - Standard files like `.editorconfig`,
    `.golangci.yml`, `renovate.json`.
@@ -66,7 +66,7 @@ project-root/
     ├── get_version.sh        # Tool version selection
     ├── make_coverage.sh      # Coverage collection
     ├── make_codecov.sh       # Codecov integration
-    ├── fix_whitespace.sh     # Whitespace normalisation
+    ├── fix_whitespace/       # Whitespace normalisation, in Go
     ├── merge_coverage.sh     # Coverage profile merging
     ├── cspell.json           # Spell checking configuration
     ├── markdownlint.json     # Markdown linting configuration

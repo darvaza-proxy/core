@@ -6,6 +6,8 @@ GO ?= go
 GOFMT ?= gofmt
 GOFMT_FLAGS = -w -l -s
 GOGENERATE_FLAGS = -v
+GOHOSTARCH ?= $(shell $(GO) env GOHOSTARCH)
+GOHOSTOS ?= $(shell $(GO) env GOHOSTOS)
 GOTEST_FLAGS ?=
 GOUP_FLAGS ?= -v
 GOUP_PACKAGES ?= ./...
@@ -47,7 +49,9 @@ REVIVE_RUN_ARGS ?= -config $(REVIVE_CONF) -formatter friendly
 REVIVE_URL ?= github.com/mgechev/revive@$(REVIVE_VERSION)
 REVIVE ?= $(GO) run $(REVIVE_URL)
 
-FIX_WHITESPACE ?= $(TOOLSDIR)/fix_whitespace.sh
+# Built for the host, whatever target GOOS and GOARCH select, and without the
+# go.work workspace, as go run refuses a package from a checkout outside it.
+FIX_WHITESPACE ?= env GOOS=$(GOHOSTOS) GOARCH=$(GOHOSTARCH) GOWORK=off $(GO) run $(TOOLSDIR)/fix_whitespace
 # Exclude Go files (handled separately by gofmt)
 FIX_WHITESPACE_EXCLUDE_GO ?= -name '*.go'
 # Exclude binary and image files
@@ -63,7 +67,6 @@ FIX_WHITESPACE_EXCLUDE_EXTS ?= \
 	$(FIX_WHITESPACE_EXCLUDE_OTHER_EXTS)
 FIX_WHITESPACE_EXCLUDE_PATTERNS ?= $(patsubst %,-o -name '*.%',$(FIX_WHITESPACE_EXCLUDE_EXTS))
 FIX_WHITESPACE_EXCLUDE ?= $(FIX_WHITESPACE_EXCLUDE_GO) $(FIX_WHITESPACE_EXCLUDE_PATTERNS)
-FIX_WHITESPACE_ARGS ?= . '!' '(' $(FIX_WHITESPACE_EXCLUDE) ')'
 
 ifndef DLX
 ifeq ($(shell pnpm --version < /dev/null 2> /dev/null | grep -q '^[0-9]' && echo yes),yes)
@@ -78,6 +81,7 @@ FIND_FILES_PRUNE_RULES ?= -name vendor -o -name .git -o -name node_modules \
 FIND_FILES_PRUNE_ARGS ?= \( $(FIND_FILES_PRUNE_RULES) \) -prune
 FIND_FILES_GO_ARGS ?= $(FIND_FILES_PRUNE_ARGS) -o -name '*.go'
 FIND_FILES_MARKDOWN_ARGS ?= $(FIND_FILES_PRUNE_ARGS) -o -name '*.md'
+FIND_FILES_WHITESPACE_ARGS ?= -type d $(FIND_FILES_PRUNE_ARGS) -o -type f '!' '(' $(FIX_WHITESPACE_EXCLUDE) ')'
 
 ifndef MARKDOWNLINT
 ifeq ($(shell $(DLX) markdownlint-cli2 --help < /dev/null | grep -q '^markdownlint-cli2 v[0-9]' && echo yes),yes)
@@ -145,7 +149,7 @@ include $(TMPDIR)/gen.mk
 
 fmt: ; $(info $(M) reformatting sources…)
 	$Q $(FIND) . $(FIND_FILES_GO_ARGS) -print0 | $(XARGS) -0 -r $(GOFMT) $(GOFMT_FLAGS)
-	$Q $(FIX_WHITESPACE) $(FIX_WHITESPACE_ARGS)
+	$Q $(FIND) . $(FIND_FILES_WHITESPACE_ARGS) -print0 | $(XARGS) -0 -r $(FIX_WHITESPACE) --
 ifneq ($(MARKDOWNLINT),true)
 	$Q $(FIND) . $(FIND_FILES_MARKDOWN_ARGS) -print0 | $(XARGS) -0 -r $(MARKDOWNLINT) $(MARKDOWNLINT_FLAGS)
 endif
