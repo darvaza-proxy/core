@@ -49,3 +49,42 @@ func windowsShortageAnswersTestCases() []stdErrorAnswersTestCase {
 func TestWindowsShortageAnswers(t *testing.T) {
 	core.RunTestCases(t, windowsShortageAnswersTestCases())
 }
+
+func windowsSystemShortageAnswersTestCases() []stdErrorAnswersTestCase {
+	const (
+		errnoTooManyOpenFiles  syscall.Errno = 4
+		errnoNotEnoughMemory   syscall.Errno = 8
+		errnoOutOfMemory       syscall.Errno = 14
+		errnoNoSystemResources syscall.Errno = 1450
+	)
+
+	return core.S(
+		newTemporaryNotTimeoutCase("ERROR_TOO_MANY_OPEN_FILES",
+			errnoTooManyOpenFiles),
+		newTemporaryNotTimeoutCase("ERROR_TOO_MANY_OPEN_FILES from open",
+			newPathError("open", errnoTooManyOpenFiles)),
+		newTemporaryNotTimeoutCase("ERROR_NOT_ENOUGH_MEMORY",
+			errnoNotEnoughMemory),
+		newTemporaryNotTimeoutCase("ERROR_NOT_ENOUGH_MEMORY from open",
+			newPathError("open", errnoNotEnoughMemory)),
+		newTemporaryNotTimeoutCase("ERROR_OUTOFMEMORY", errnoOutOfMemory),
+		newTemporaryNotTimeoutCase("ERROR_OUTOFMEMORY from open",
+			newPathError("open", errnoOutOfMemory)),
+		newTemporaryNotTimeoutCase("ERROR_NO_SYSTEM_RESOURCES",
+			errnoNoSystemResources),
+		newTemporaryNotTimeoutCase("ERROR_NO_SYSTEM_RESOURCES from write",
+			newPathError("write", errnoNoSystemResources)),
+
+		newNotTemporaryNotTimeoutCase("ERROR_ACCESS_DENIED from open",
+			newPathError("open", syscall.ERROR_ACCESS_DENIED)),
+		newNotTemporaryNotTimeoutCase("ERROR_NOT_ENOUGH_MEMORY in PermanentError",
+			core.NewPermanentError(errnoNotEnoughMemory)),
+	)
+}
+
+// TestWindowsSystemShortageAnswers tests the IsTemporary and IsTimeout
+// functions with the codes Windows gives for a shortage of memory, file
+// handles or system resources.
+func TestWindowsSystemShortageAnswers(t *testing.T) {
+	core.RunTestCases(t, windowsSystemShortageAnswersTestCases())
+}
