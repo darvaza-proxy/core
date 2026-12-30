@@ -21,6 +21,13 @@
       "matchManagers": ["github-actions"],
       "matchDepNames": ["go"],
       "enabled": false
+    },
+    {
+      "groupName": "Darvaza Projects",
+      "groupSlug": "darvaza",
+      "matchPackageNames": [
+        "darvaza.org/**"
+      ]
     }
   ],
   "postUpdateOptions": [

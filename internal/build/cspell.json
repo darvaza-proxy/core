@@ -90,6 +90,7 @@
     "**/*.lock",
     "**/.coverage",
     "**/.git",
+    "**/.srclight",
     "**/.tmp",
     "**/go.sum",
     "**/node_modules",
