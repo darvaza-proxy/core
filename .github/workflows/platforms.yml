@@ -24,7 +24,7 @@ jobs:
   vet:
     name: vet (${{ matrix.go-version }})
     runs-on: ubuntu-latest
-    # Pull requests from the same repository won't trigger this checks as they were already triggered by the push
+    # Pull requests from the same repository won't trigger these checks as they were already triggered by the push
     if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
     # The Makefile selects the linters' versions by the Go version, and the
     # code is checked against that version's standard library, so each Go
