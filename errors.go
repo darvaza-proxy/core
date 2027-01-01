@@ -575,8 +575,8 @@ func isTemporaryAccept(err error) bool {
 //   - A *net.OpError for an accept, by the system call's code inside it:
 //     temporary when the listener still works, so accepting again can
 //     succeed
-//   - A syscall.Errno for a shortage of memory, buffers or sockets:
-//     temporary, as the shortage can clear
+//   - A syscall.Errno for a shortage of memory, buffers, sockets or open
+//     files: temporary, as the shortage can clear
 //   - Temporary() bool interface (legacy net.Error style)
 //   - IsTemporary() bool interface (modern style)
 //   - Falls back to CheckIsTimeout for timeout-based temporary errors

@@ -493,7 +493,8 @@ Special error types for network-style temporary and timeout conditions:
   answer. Falls back to `CheckIsTimeout`. A `*net.OpError` for an accept is
   temporary when the system call's code inside it leaves the listener
   working, so accepting again can succeed. A `syscall.Errno` for a shortage
-  of memory, buffers or sockets is temporary, as the shortage can clear.
+  of memory, buffers, sockets or open files is temporary, as the shortage
+  can clear.
 * `IsTimeout(err)` - walk the error chain via `CheckIsTimeout` for an error
   that reports itself a timeout; a known false from `CheckIsTimeout` for an
   error ends the walk down its own chain, while the errors beside it are
