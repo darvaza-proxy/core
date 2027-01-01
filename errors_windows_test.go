@@ -88,3 +88,42 @@ func windowsSystemShortageAnswersTestCases() []stdErrorAnswersTestCase {
 func TestWindowsSystemShortageAnswers(t *testing.T) {
 	core.RunTestCases(t, windowsSystemShortageAnswersTestCases())
 }
+
+func windowsMemoryLimitAnswersTestCases() []stdErrorAnswersTestCase {
+	const (
+		errnoNonPagedSystemResources syscall.Errno = 1451
+		errnoPagedSystemResources    syscall.Errno = 1452
+		errnoWorkingSetQuota         syscall.Errno = 1453
+		errnoPageFileQuota           syscall.Errno = 1454
+		errnoCommitmentLimit         syscall.Errno = 1455
+		errnoNotEnoughQuota          syscall.Errno = 1816
+	)
+
+	return core.S(
+		newTemporaryNotTimeoutCase("ERROR_NONPAGED_SYSTEM_RESOURCES",
+			errnoNonPagedSystemResources),
+		newTemporaryNotTimeoutCase("ERROR_PAGED_SYSTEM_RESOURCES",
+			errnoPagedSystemResources),
+		newTemporaryNotTimeoutCase("ERROR_WORKING_SET_QUOTA",
+			errnoWorkingSetQuota),
+		newTemporaryNotTimeoutCase("ERROR_PAGEFILE_QUOTA", errnoPageFileQuota),
+		newTemporaryNotTimeoutCase("ERROR_COMMITMENT_LIMIT",
+			errnoCommitmentLimit),
+		newTemporaryNotTimeoutCase("ERROR_COMMITMENT_LIMIT from fork/exec",
+			newPathError("fork/exec", errnoCommitmentLimit)),
+		newTemporaryNotTimeoutCase("ERROR_NOT_ENOUGH_QUOTA",
+			errnoNotEnoughQuota),
+		newTemporaryNotTimeoutCase("ERROR_NOT_ENOUGH_QUOTA from write",
+			newPathError("write", errnoNotEnoughQuota)),
+
+		newNotTemporaryNotTimeoutCase("ERROR_COMMITMENT_LIMIT in PermanentError",
+			core.NewPermanentError(errnoCommitmentLimit)),
+	)
+}
+
+// TestWindowsMemoryLimitAnswers tests the IsTemporary and IsTimeout
+// functions with the codes Windows gives when a memory pool, a quota or the
+// limit on committed memory is used up.
+func TestWindowsMemoryLimitAnswers(t *testing.T) {
+	core.RunTestCases(t, windowsMemoryLimitAnswersTestCases())
+}

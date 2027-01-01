@@ -72,6 +72,7 @@
     "MORFOLOGIK",
     "netip",
     "noinline",
+    "NONPAGED",
     "OUTOFMEMORY",
     "panicerror",
     "Panicf",
